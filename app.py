@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template,
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect, send_from_directory, render_template,
                    request, send_file, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -38,7 +38,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("DATA_DIR", os.path.join(BASE, "data"))
 PDF_DIR = os.path.join(DATA, "pdfs")
 DB_PATH = os.path.join(DATA, "app.db")
+MEDIA_DIR = os.path.join(DATA, "media")
 os.makedirs(PDF_DIR, exist_ok=True)
+os.makedirs(MEDIA_DIR, exist_ok=True)
 
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")      # مثال: https://biology.example.com
 SESSION_IDLE_MINUTES = int(os.environ.get("SESSION_IDLE_MINUTES", "15"))  # بعدها يُعدّ الجهاز غير نشط ويُسمح بالدخول من جهاز آخر
@@ -812,7 +814,7 @@ def insert_student(data, approved):
 
 
 # ───────────────────────────── واتساب وولي الأمر ─────────────────────────────
-WA_KEYS = ("wa_provider", "wa_instance", "wa_token", "wa_phone_id", "wa_template", "wa_language", "site_url")
+WA_KEYS = ("site_url",)
 
 
 def wa_config():
@@ -820,11 +822,8 @@ def wa_config():
 
 
 def wa_ready(config):
-    if config["wa_provider"] == "ultramsg":
-        return bool(config["wa_instance"] and config["wa_token"])
-    if config["wa_provider"] == "meta":
-        return bool(config["wa_phone_id"] and config["wa_token"] and config["wa_template"])
-    return False
+    # يدوي فقط: دائماً جاهز إذا كان هناك رقم هاتف
+    return True
 
 
 def parent_message(student_name, password):
@@ -842,74 +841,32 @@ def parent_message(student_name, password):
 
 
 def send_whatsapp(phone, text, code):
-    """يرسل عبر المزوّد المضبوط. يعيد (الحالة، الخطأ): sent أو failed أو manual."""
-    config = wa_config()
-    if not wa_ready(config):
-        return "manual", "الإرسال التلقائي غير مفعّل من الإعدادات."
-    try:
-        if config["wa_provider"] == "ultramsg":
-            req = Request(
-                f"https://api.ultramsg.com/{quote(config['wa_instance'], safe='')}/messages/chat",
-                data=urlencode({"token": config["wa_token"], "to": "+" + phone, "body": text}).encode(),
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
-            )
-        else:
-            # واتساب الرسمي: كلمات المرور تُرسل بقالب «مصادقة» معتمد يحتوي زر نسخ الرمز.
-            value = [{"type": "text", "text": code}]
-            payload = {
-                "messaging_product": "whatsapp", "recipient_type": "individual", "to": phone,
-                "type": "template",
-                "template": {
-                    "name": config["wa_template"],
-                    "language": {"code": config["wa_language"] or "ar"},
-                    "components": [
-                        {"type": "body", "parameters": value},
-                        {"type": "button", "sub_type": "url", "index": "0", "parameters": value},
-                    ],
-                },
-            }
-            req = Request(
-                f"https://graph.facebook.com/v23.0/{quote(config['wa_phone_id'], safe='')}/messages",
-                data=json.dumps(payload).encode(),
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {config['wa_token']}"},
-            )
-        with urlopen(req, timeout=12) as response:
-            reply = json.loads(response.read().decode("utf-8", "replace") or "{}")
-    except HTTPError as exc:
-        return "failed", f"رفض مزوّد واتساب الطلب (رمز {exc.code}). راجع بيانات الربط."
-    except (URLError, OSError, ValueError):
-        return "failed", "تعذّر الاتصال بمزوّد واتساب."
-    if not isinstance(reply, dict):
-        return "failed", "رد غير متوقع من مزوّد واتساب."
-    if config["wa_provider"] == "ultramsg":
-        ok = not reply.get("error") and str(reply.get("sent", "")).lower() == "true"
-    else:
-        ok = bool(reply.get("messages"))
-    if ok:
-        return "sent", ""
-    return "failed", str(reply.get("error") or "لم يؤكد المزوّد الإرسال.")[:200]
+    """إرسال يدوي فقط: يعيد رابط wa.me ليفتحه المعلم في المتصفح."""
+    if not phone:
+        return "manual", "رقم ولي الأمر غير مسجّل."
+    link = f"https://wa.me/{phone}?text={quote(text)}"
+    return "manual", link
 
 
 def issue_parent_password(student):
-    """ينشئ كلمة سر جديدة لولي الأمر، يحفظها مشفّرة، ويرسلها على واتساب."""
+    """ينشئ كلمة سر جديدة لولي الأمر، ويحفظ رابط واتساب جاهز للضغط."""
     password = f"{secrets.randbelow(900000) + 100000}"
     run("""insert into parent_access(student_id, parent_password_hash) values(?,?)
            on conflict(student_id) do update set parent_password_hash=excluded.parent_password_hash,
              failed_attempts=0, locked_until=null""",
         (student["id"], generate_password_hash(password)))
     text = parent_message(student["name"], password)
-    status, error = send_whatsapp(student["parent_phone"], text, password)
+    status, link = send_whatsapp(student["parent_phone"], text, password)
     run("update parent_access set wa_status=?, wa_sent_at=?, wa_error=? where student_id=?",
-        (status, now_str() if status == "sent" else None, error or None, student["id"]))
-    if status == "sent":
-        flash(f"أُرسلت كلمة سر ولي الأمر على واتساب إلى {f_phone(student['parent_phone'])}.", "success")
-    else:
-        # تظهر مرة واحدة للمعلم ليرسلها بنفسه، ولا تُحفظ نصًا في قاعدة البيانات.
-        session["wa_manual"] = {
-            "name": student["name"], "password": password, "error": error,
-            "phone": f_phone(student["parent_phone"]),
-            "link": f"https://wa.me/{student['parent_phone']}?text={quote(text)}",
-        }
+        (status, now_str(), None, student["id"]))
+    # status دائماً "manual" و link هو رابط wa.me
+    session["wa_manual"] = {
+        "name": student["name"],
+        "password": password,
+        "phone": f_phone(student["parent_phone"]),
+        "link": link,
+    }
+    flash("كلمة سر ولي الأمر جاهزة. اضغط الزر أدناه لإرسالها عبر واتساب.", "info")
     return status
 
 
@@ -960,8 +917,14 @@ def load_user():
 def csrf_origin_guard():
     if request.method == "POST":
         origin = request.headers.get("Origin")
-        if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
-            abort(403)
+        if origin:
+            if origin.rstrip("/") != request.host_url.rstrip("/"):
+                abort(403)
+        else:
+            # بعض المتصفحات لا ترسل Origin: نتحقق من المضيف في Referer إن وُجد.
+            referer = request.headers.get("Referer")
+            if referer and urlsplit(referer).netloc.lower() != request.host.lower():
+                abort(403)
 
 
 def is_admin():
@@ -1032,9 +995,51 @@ def static_cache_headers(response):
     return response
 
 
+PROTECT_ADMIN = os.environ.get("PROTECT_ADMIN", "1") != "0"
+
+_CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com https://player.vimeo.com https://f.vimeocdn.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://vimeo.com https://api.dailymotion.com",
+    "frame-src https:",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+])
+
+
+@app.after_request
+def security_headers(response):
+    """رؤوس أمان لكل الاستجابات: تمنع التضمين الخارجي وتخفي عنوان الصفحة عن المواقع الأخرى."""
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "SAMEORIGIN")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()")
+    h.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https"
+    csp = _CSP + ("; upgrade-insecure-requests" if secure else "")
+    if response.mimetype == "text/html":
+        h.setdefault("Content-Security-Policy", csp)
+    if secure:
+        h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    # صفحات التطبيق لا تُفهرس في محركات البحث (الصفحة الرئيسية للزوار مستثناة)
+    if request.path != "/" and response.mimetype == "text/html":
+        h.setdefault("X-Robots-Tag", "noindex, nofollow, noarchive")
+    return response
+
+
 @app.context_processor
 def inject_globals():
     return {
+        "protect_admin": PROTECT_ADMIN,
         "user": g.get("user"),
         "real_admin": g.get("real_admin"),
         "previewing": bool(g.get("real_admin")),
@@ -1146,6 +1151,37 @@ self.addEventListener('fetch', function (event) {
     )
 
 
+# ───────────────────────────── حدّ محاولات الدخول ─────────────────────────────
+_login_fails = defaultdict(list)
+LOGIN_MAX_FAILS = 8          # محاولات فاشلة لنفس الحساب/البطاقة
+LOGIN_MAX_FAILS_IP = 60      # حدّ أعلى لكل عنوان: طلاب السنتر يشتركون في عنوان واحد
+LOGIN_WINDOW_SECONDS = 600   # خلال 10 دقائق
+
+
+def _login_keys(identity):
+    keys = [("ip:" + _client_ip(), LOGIN_MAX_FAILS_IP)]
+    if identity:
+        keys.append(("id:" + str(identity).strip().lower()[:80], LOGIN_MAX_FAILS))
+    return keys
+
+
+def login_throttled(identity):
+    now = utcnow().timestamp()
+    blocked = False
+    for key, limit in _login_keys(identity):
+        recent = [t for t in _login_fails[key] if now - t < LOGIN_WINDOW_SECONDS]
+        _login_fails[key] = recent
+        if len(recent) >= limit:
+            blocked = True
+    return blocked
+
+
+def login_failed(identity):
+    now = utcnow().timestamp()
+    for key, _limit in _login_keys(identity):
+        _login_fails[key].append(now)
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
@@ -1159,16 +1195,21 @@ def login():
         password = request.form.get("password", "")
         card_code = normalize_card_code(request.form.get("card_code"))
         via_card = bool(login_type == "center" and card_code)
+        if login_throttled(username or card_code):
+            flash("محاولات دخول كثيرة. انتظر 10 دقائق ثم حاول مرة أخرى.", "error")
+            return render_template("auth/login.html", username=username, failed=True, login_type=login_type), 429
         if via_card:
             found = find_user_by_card(card_code)
             if found and found["card_revoked"]:
                 found = None
             if not found:
+                login_failed(card_code)
                 return render_template("auth/login.html", username="", card_code=card_code,
                                        failed=True, card_failed=True, login_type=login_type)
         else:
             found = find_user_by_login(username)
             if not found or not check_password_hash(found["password_hash"], password):
+                login_failed(username)
                 return render_template("auth/login.html", username=username, failed=True,
                                        login_type=login_type)
         # تبويب «سنتر» لا يقبل حسابًا مسجلًا كأونلاين والعكس — يمنع الخلط بين النوعين.
@@ -1447,7 +1488,25 @@ def lesson(lesson_id):
         "student/lesson.html", lesson=found, watch=watch, source=video_source(found["video_url"]),
         prev_lesson=prev_lesson, next_lesson=next_lesson, attachments=attachments,
         percent=percent, points=points, duration=found["duration"],
+        video_cover=get_setting("video_cover", ""),
     )
+
+
+@app.route("/api/lesson/<int:lesson_id>/source", methods=["POST"])
+def api_lesson_source(lesson_id):
+    """رابط الفيديو لا يُكتب في HTML الصفحة؛ يُسلَّم هنا بعد التحقق من الجلسة والصلاحية."""
+    if not g.user or g.user["role"] not in ("admin", "student", "guest"):
+        return jsonify(ok=False), 401
+    if g.user["role"] == "guest" and lesson_id != g.guest_invite["lesson_id"]:
+        return jsonify(ok=False), 404
+    found = row("select * from lessons where id=?", (lesson_id,))
+    if not found:
+        return jsonify(ok=False), 404
+    if g.user["role"] == "student" and (not found["is_published"] or found["stage_id"] != g.user["stage_id"]):
+        return jsonify(ok=False), 404
+    resp = jsonify(ok=True, src=video_source(found["video_url"])["src"])
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/api/watch", methods=["POST"])
@@ -2097,6 +2156,13 @@ def admin_lesson_save():
     return back_to_content()
 
 
+@app.route("/admin/api/video-source")
+@admin_required
+def admin_video_source():
+    """يحلّل رابط الفيديو (نوع المزوّد ورابط العرض) لتحديد مدته تلقائيًا من لوحة التحكم."""
+    return jsonify(video_source(request.args.get("url", "")))
+
+
 @app.route("/admin/lessons/<int:lesson_id>/delete", methods=["POST"])
 @admin_required
 def admin_lesson_delete(lesson_id):
@@ -2432,7 +2498,7 @@ def admin_students():
         "admin/students.html", students=students, counts=counts, type_counts=type_counts,
         student_types=STUDENT_TYPES,
         stages=rows("select * from stages order by sort, id"),
-        wa_on=wa_ready(wa_config()), wa_manual=session.pop("wa_manual", None),
+        wa_manual=session.pop("wa_manual", None),
     )
 
 
@@ -2755,7 +2821,8 @@ def admin_reports_csv():
 # ───────────────────────────── الأدمن: روابط الدعوة ─────────────────────────────
 def _invite_rows(where="", args=()):
     items = rows(
-        f"""select i.*, l.title lesson_title, u.title unit_title, s.name stage_name,
+        f"""select i.*, l.title lesson_title, l.sort lesson_sort, u.title unit_title, u.id unit_id, u.sort unit_sort,
+                   s.name stage_name, s.id stage_id, s.sort stage_sort,
                    g.name guest_name,
                    coalesce((select seconds from watch_logs w where w.user_id=i.used_by and w.lesson_id=i.lesson_id),0) watched
             from invites i join lessons l on l.id=i.lesson_id join units u on u.id=l.unit_id
@@ -2772,6 +2839,34 @@ def _invite_rows(where="", args=()):
     return items
 
 
+INVITES_PER_SHEET = 20  # عدد الباركودات (QR) في ورقة A4 واحدة
+
+
+def _invite_sort_key(item):
+    return (item["stage_sort"] or 0, item["stage_id"], item["unit_sort"] or 0, item["unit_id"],
+            item["lesson_sort"] or 0, item["lesson_id"], item["id"])
+
+
+def _invite_groups(items):
+    """وحدة ← حلقة ← دعوات، بترتيب ثابت (المرحلة، الوحدة، الحلقة، رقم الدعوة)."""
+    groups, by_unit, by_lesson = [], {}, {}
+    for item in sorted(items, key=_invite_sort_key):
+        group = by_unit.get(item["unit_id"])
+        if group is None:
+            group = by_unit[item["unit_id"]] = {
+                "unit_id": item["unit_id"], "unit_title": item["unit_title"],
+                "stage_name": item["stage_name"], "lessons": [], "total": 0, "unused": 0}
+            groups.append(group)
+        lesson = by_lesson.get(item["lesson_id"])
+        if lesson is None:
+            lesson = by_lesson[item["lesson_id"]] = {"title": item["lesson_title"], "invites": []}
+            group["lessons"].append(lesson)
+        lesson["invites"].append(item)
+        group["total"] += 1
+        group["unused"] += item["status"] == "unused"
+    return groups
+
+
 @app.route("/admin/invites")
 @admin_required
 def admin_invites():
@@ -2781,10 +2876,13 @@ def admin_invites():
            from lessons l join units u on u.id=l.unit_id join stages s on s.id=l.stage_id
            order by s.sort, s.id, u.sort, u.id, l.sort, l.id"""
     )
+    units = rows("select u.id, u.title, s.name stage_name, s.id stage_id from units u join stages s on s.id=u.stage_id order by s.sort, u.sort, u.id")
     new_count = request.args.get("new", type=int) or 0
+    new_ids = {i["id"] for i in items[:new_count]}  # _invite_rows مرتبة من الأحدث
     counts = {k: sum(1 for i in items if i["status"] == k) for k in ("unused", "used", "expired", "revoked")}
-    return render_template("admin/invites.html", items=items, lessons=lessons, new_count=new_count,
-                           counts=counts, guest_hours=GUEST_HOURS, qr_ok=segno is not None)
+    return render_template("admin/invites.html", items=items, groups=_invite_groups(items), lessons=lessons,
+                           units=units, new_count=new_count, new_ids=new_ids, counts=counts,
+                           guest_hours=GUEST_HOURS, per_sheet=INVITES_PER_SHEET, qr_ok=segno is not None)
 
 
 @app.route("/admin/invites", methods=["POST"])
@@ -2802,6 +2900,31 @@ def admin_invites_create():
         run("insert into invites(code, lesson_id, note) values(?,?,?)", (new_invite_code(), lesson_id, note))
     flash(f"تم إنشاء {count} رابط دعوة.", "success")
     return redirect(f"/admin/invites?new={count}")
+
+
+@app.route("/admin/invites/batch", methods=["POST"])
+@admin_required
+def admin_invites_batch():
+    """إنشاء روابط دعوة لجميع دروس وحدة معينة."""
+    if preview_block():
+        return redirect("/admin/invites")
+    unit_id = request.form.get("unit_id", type=int)
+    per_lesson = max(1, min(request.form.get("per_lesson", 1, type=int) or 1, 20))
+    note = request.form.get("note", "").strip()[:120] or None
+    if not unit_id or not row("select 1 from units where id=?", (unit_id,)):
+        flash("اختر الوحدة أولًا.", "error")
+        return redirect("/admin/invites")
+    lessons = rows("select id from lessons where unit_id=? and is_published=1 order by sort, id", (unit_id,))
+    if not lessons:
+        flash("لا توجد دروس منشورة في هذه الوحدة.", "error")
+        return redirect("/admin/invites")
+    total = 0
+    for lesson in lessons:
+        for _ in range(per_lesson):
+            run("insert into invites(code, lesson_id, note) values(?,?,?)", (new_invite_code(), lesson["id"], note))
+            total += 1
+    flash(f"تم إنشاء {total} رابط دعوة لـ {len(lessons)} درسًا ({per_lesson} لكل درس).", "success")
+    return redirect(f"/admin/invites?new={total}")
 
 
 @app.route("/admin/invites/<int:invite_id>/qr.svg")
@@ -2824,6 +2947,40 @@ def admin_invites_print():
     status = request.args.get("status", "unused")
     items = [i for i in _invite_rows() if status == "all" or i["status"] == status]
     return render_template("admin/invites_print.html", items=items)
+
+
+@app.route("/admin/invites/pdf")
+@admin_required
+def admin_invites_pdf():
+    """ورقة طباعة A4: 20 باركود (QR) في كل صفحة (4 × 5).
+
+    ?ids=1,2,3        دعوات محددة بالأرقام
+    ?status=unused    unused | used | expired | revoked | all
+    ?unit_id=5        وحدة واحدة
+    ?limit=20         أول N دعوة بعد الترتيب
+    """
+    ids_raw = request.args.get("ids", "")
+    status = request.args.get("status", "unused")
+    unit_id = request.args.get("unit_id", type=int)
+    limit = request.args.get("limit", type=int)
+    items = _invite_rows()
+    if ids_raw:
+        wanted = {int(x) for x in re.findall(r"\d+", ids_raw)[:500]}
+        items = [i for i in items if i["id"] in wanted]
+        status = "selected"
+    else:
+        if status != "all":
+            items = [i for i in items if i["status"] == status]
+        if unit_id:
+            items = [i for i in items if i["unit_id"] == unit_id]
+    items.sort(key=_invite_sort_key)
+    if limit and limit > 0:
+        items = items[:min(limit, 500)]
+    pages = [items[k:k + INVITES_PER_SHEET] for k in range(0, len(items), INVITES_PER_SHEET)]
+    units = rows("select u.id, u.title, s.name stage_name from units u join stages s on s.id=u.stage_id order by s.sort, u.sort, u.id")
+    return render_template("admin/invites_pdf.html", items=items, pages=pages, status=status, unit_id=unit_id,
+                           limit=limit, units=units, per_sheet=INVITES_PER_SHEET, guest_hours=GUEST_HOURS,
+                           qr_ok=segno is not None)
 
 
 @app.route("/admin/invites/<int:invite_id>/revoke", methods=["POST"])
@@ -2856,22 +3013,31 @@ def admin_settings():
         "pdf_count": row("select count(*) c from pdfs")["c"],
         "data_dir": DATA,
     }
-    return render_template("admin/settings.html", wa=wa_config(), wa_on=wa_ready(wa_config()), info=info)
+    return render_template("admin/settings.html", wa_config=wa_config(), info=info,
+                           video_cover=get_setting("video_cover", ""))
 
 
 @app.route("/admin/settings/profile", methods=["POST"])
 @admin_required
 def admin_settings_profile():
+    if preview_block():
+        flash("الإعدادات غير متاحة أثناء المعاينة. اخرج من وضع المعاينة أولًا.", "info")
+        return redirect("/admin/settings#account")
     name = request.form.get("name", "").strip()
     if name:
         run("update users set name=? where id=?", (name, g.user["id"]))
         flash("تم تحديث اسم الحساب.", "success")
-    return redirect("/admin/settings")
+    else:
+        flash("اكتب الاسم المعروض أولًا.", "error")
+    return redirect("/admin/settings#account")
 
 
 @app.route("/admin/settings/password", methods=["POST"])
 @admin_required
 def admin_settings_password():
+    if preview_block():
+        flash("الإعدادات غير متاحة أثناء المعاينة. اخرج من وضع المعاينة أولًا.", "info")
+        return redirect("/admin/settings#security")
     current = request.form.get("current_password", "")
     new_password = request.form.get("new_password", "")
     if not check_password_hash(g.user["password_hash"], current):
@@ -2881,35 +3047,99 @@ def admin_settings_password():
     else:
         run("update users set password_hash=? where id=?", (generate_password_hash(new_password), g.user["id"]))
         flash("تم تغيير كلمة سر الأدمن.", "success")
-    return redirect("/admin/settings")
+    return redirect("/admin/settings#security")
 
 
 @app.route("/admin/settings/whatsapp", methods=["POST"])
 @admin_required
 def admin_settings_whatsapp():
-    values = {key: request.form.get(key, "").strip() for key in WA_KEYS}
-    if values["wa_provider"] not in ("", "ultramsg", "meta"):
-        values["wa_provider"] = ""
-    # خانة المفتاح لا تُعرض؛ تركها فارغة يُبقي المفتاح المحفوظ ما دام المزوّد نفسه.
-    if not values["wa_token"] and values["wa_provider"] == get_setting("wa_provider"):
-        values["wa_token"] = get_setting("wa_token")
-    for key, value in values.items():
-        run("insert into settings(key, value) values(?,?) on conflict(key) do update set value=excluded.value",
-            (key, value))
-    test = request.form.get("test_phone", "").strip()
-    if not test:
-        flash("تم حفظ إعدادات واتساب.", "success")
+    if preview_block():
+        flash("الإعدادات غير متاحة أثناء المعاينة. اخرج من وضع المعاينة أولًا.", "info")
         return redirect("/admin/settings")
-    phone = normalize_phone(test)
-    if not phone:
-        flash("تم الحفظ، لكن رقم التجربة غير صحيح.", "error")
-        return redirect("/admin/settings")
-    status, error = send_whatsapp(phone, "رسالة تجربة من منصة «إسلام في الأحياء».", "123456")
-    if status == "sent":
-        flash("تم الحفظ، وقَبِل المزوّد رسالة التجربة. تأكد من وصولها.", "success")
-    else:
-        flash(f"تم الحفظ، لكن التجربة لم تنجح: {error}", "error")
-    return redirect("/admin/settings")
+    site_url = request.form.get("site_url", "").strip()
+    if site_url and not site_url.lower().startswith(("http://", "https://")):
+        site_url = "https://" + site_url
+    site_url = site_url.rstrip("/")
+    run("insert into settings(key, value) values(?,?) on conflict(key) do update set value=excluded.value",
+        ("site_url", site_url))
+    flash("تم حفظ رابط الموقع (يظهر في رسائل واتساب وبطاقات الطلاب).", "success")
+    return redirect("/admin/settings#" + (request.form.get("tab") or "account"))
+
+
+
+
+# ───────────────────────────── صورة غلاف الفيديوهات (واحدة لكل الدروس) ─────────────────────────────
+COVER_MAX_BYTES = 5 * 1024 * 1024
+
+
+def _image_ext(head):
+    """يتعرّف على نوع الصورة من محتواها الفعلي لا من اسمها."""
+    if head.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "webp"
+    return ""
+
+
+def _remove_cover_file():
+    old = get_setting("video_cover", "")
+    if old and os.path.basename(old) == old:
+        try:
+            os.remove(os.path.join(MEDIA_DIR, old))
+        except OSError:
+            pass
+
+
+@app.route("/media/video-cover")
+def media_video_cover():
+    name = get_setting("video_cover", "")
+    if not g.user or not name or os.path.basename(name) != name:
+        abort(404)
+    resp = send_from_directory(MEDIA_DIR, name, max_age=31536000)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
+@app.route("/admin/settings/video-cover", methods=["POST"])
+@admin_required
+def admin_settings_video_cover():
+    if preview_block():
+        flash("الإعدادات غير متاحة أثناء المعاينة. اخرج من وضع المعاينة أولًا.", "info")
+        return redirect("/admin/settings#account")
+    uploaded = request.files.get("cover")
+    if not uploaded or not uploaded.filename:
+        flash("اختر صورة أولًا.", "error")
+        return redirect("/admin/settings#account")
+    data = uploaded.read(COVER_MAX_BYTES + 1)
+    if len(data) > COVER_MAX_BYTES:
+        flash("الصورة أكبر من 5 ميجابايت. صغّرها وحاول مرة أخرى.", "error")
+        return redirect("/admin/settings#account")
+    ext = _image_ext(data[:16])
+    if not ext:
+        flash("الصيغة غير مدعومة. استخدم صورة JPG أو PNG أو WEBP.", "error")
+        return redirect("/admin/settings#account")
+    name = f"video-cover-{uuid.uuid4().hex[:12]}.{ext}"
+    with open(os.path.join(MEDIA_DIR, name), "wb") as fh:
+        fh.write(data)
+    _remove_cover_file()
+    run("insert into settings(key, value) values(?,?) on conflict(key) do update set value=excluded.value",
+        ("video_cover", name))
+    flash("تم حفظ صورة الفيديو، وتظهر الآن في كل الدروس.", "success")
+    return redirect("/admin/settings#account")
+
+
+@app.route("/admin/settings/video-cover/delete", methods=["POST"])
+@admin_required
+def admin_settings_video_cover_delete():
+    if preview_block():
+        flash("الإعدادات غير متاحة أثناء المعاينة. اخرج من وضع المعاينة أولًا.", "info")
+        return redirect("/admin/settings#account")
+    _remove_cover_file()
+    run("delete from settings where key='video_cover'")
+    flash("تم حذف صورة الفيديو، وعاد الغلاف الافتراضي.", "success")
+    return redirect("/admin/settings#account")
 
 
 @app.route("/admin/backup")

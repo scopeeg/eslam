@@ -20,14 +20,10 @@
 <section class="admin-panel wa-manual" role="alert">
   <div>
     <b>أرسل كلمة سر ولي أمر {{ wa_manual.name }}</b>
-    <p>{{ wa_manual.error }} كلمة السر <code dir="ltr">{{ wa_manual.password }}</code> للرقم <bdi dir="ltr">{{ wa_manual.phone }}</bdi> — تظهر هذه المرة فقط.</p>
+    <p>كلمة السر <code dir="ltr">{{ wa_manual.password }}</code> للرقم <bdi dir="ltr">{{ wa_manual.phone }}</bdi> — تظهر هذه المرة فقط.</p>
   </div>
   <a class="btn btn--primary btn--sm" href="{{ wa_manual.link }}" target="_blank" rel="noopener noreferrer" data-no-spa>{{ icon('send') }} إرسال عبر واتساب</a>
 </section>
-{% endif %}
-
-{% if not wa_on %}
-<p class="wa-note">{{ icon('info-circle') }} الإرسال التلقائي على واتساب غير مفعّل بعد. <a class="link" href="/admin/settings">فعّله من الإعدادات</a></p>
 {% endif %}
 
 <div data-students>

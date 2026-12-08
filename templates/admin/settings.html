@@ -3,73 +3,381 @@
 {% block page_title %}الإعدادات{% endblock %}
 
 {% block content %}
-<div class="admin-page-head">
-  <div>
-    <h1>إعدادات النظام</h1>
-    <p>بيانات حساب المعلم، أمان النظام، ونسخة احتياطية من قاعدة البيانات.</p>
+<style>
+  .st{
+    --st-ink:#10231b; --st-muted:#5d6f66; --st-line:#e3eae6; --st-paper:#ffffff; --st-bg:#f5f8f6;
+    --st-green:#0b3b2b; --st-green-2:#136a4d; --st-mint:#e6f2ec;
+    --st-amber:#8a5a00; --st-amber-bg:#fff7e6; --st-amber-line:#f0d9a4;
+    --st-wa:#d9fdd3; --st-wa-bg:#efeae2;
+    --st-r:14px;
+    color:var(--st-ink);
+  }
+  .st *{box-sizing:border-box}
+  .st .ico{width:1.1em;height:1.1em;flex:none;vertical-align:-.18em}
+
+  /* ---------- رأس الصفحة ---------- */
+  .st-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+  .st-head h1{margin:0;font-size:24px;font-weight:800;letter-spacing:0}
+  .st-head p{margin:6px 0 0;color:var(--st-muted);font-size:14px}
+
+  /* ---------- التخطيط ---------- */
+  .st-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+
+  /* ---------- التبويبات ---------- */
+  .st-nav{display:flex;flex-direction:column;gap:6px;position:sticky;top:16px}
+  .settings-tab{
+    all:unset;box-sizing:border-box;cursor:pointer;
+    display:flex;align-items:center;gap:12px;width:100%;
+    padding:12px 14px;border-radius:12px;border:1px solid transparent;
+    transition:background .15s,border-color .15s,color .15s;
+  }
+  .settings-tab:hover{background:var(--st-mint)}
+  .settings-tab:focus-visible{outline:2px solid var(--st-green-2);outline-offset:2px}
+  .settings-tab .st-tab__icon{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    background:var(--st-mint);color:var(--st-green);font-size:18px;flex:none;
+    transition:background .15s,color .15s;
+  }
+  .settings-tab .st-tab__t{display:block;font-weight:700;font-size:15px;color:var(--st-ink)}
+  .settings-tab .st-tab__s{display:block;font-size:12.5px;color:var(--st-muted);margin-top:2px}
+  .settings-tab.is-active{background:var(--st-green);}
+  .settings-tab.is-active .st-tab__icon{background:rgba(255,255,255,.14);color:#fff}
+  .settings-tab.is-active .st-tab__t{color:#fff}
+  .settings-tab.is-active .st-tab__s{color:rgba(255,255,255,.7)}
+
+  /* ---------- اللوحات ---------- */
+  .settings-panels{min-width:0}
+  .settings-panel[hidden]{display:none}
+  .settings-panel.is-active{display:grid;gap:18px}
+
+  .st-card{background:var(--st-paper);border:1px solid var(--st-line);border-radius:var(--st-r);padding:24px}
+  .st-card__head{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px}
+  .st-card__badge{width:42px;height:42px;border-radius:12px;background:var(--st-mint);color:var(--st-green);display:grid;place-items:center;font-size:20px;flex:none}
+  .st-card__head h2{margin:0;font-size:17px;font-weight:800}
+  .st-card__head p{margin:4px 0 0;font-size:13px;color:var(--st-muted)}
+
+  /* ---------- الحقول ---------- */
+  .st-field{display:grid;gap:7px}
+  .st-field + .st-field{margin-top:16px}
+  .st-field label{font-size:13.5px;font-weight:700}
+  .st-field .hint{font-size:12.5px;color:var(--st-muted)}
+  .st-input{
+    width:100%;min-height:46px;padding:10px 14px;font:inherit;font-size:15px;color:var(--st-ink);
+    background:#fff;border:1.5px solid #d3ddd8;border-radius:10px;
+    transition:border-color .15s,box-shadow .15s;
+  }
+  .st-input:focus{outline:none;border-color:var(--st-green-2);box-shadow:0 0 0 4px rgba(19,106,77,.14)}
+  .st-input[disabled]{background:var(--st-bg);color:var(--st-muted);cursor:not-allowed}
+  .st-input-wrap{position:relative}
+  .st-input-wrap .st-input{padding-inline-end:76px}
+  .st-toggle{
+    position:absolute;inset-block:6px;inset-inline-end:6px;padding:0 12px;border:0;border-radius:8px;
+    background:var(--st-mint);color:var(--st-green);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer
+  }
+  .st-toggle:hover{background:#d5eadf}
+  .st-toggle:focus-visible{outline:2px solid var(--st-green-2);outline-offset:1px}
+
+  .st-actions{display:flex;justify-content:flex-start;margin-top:22px;padding-top:18px;border-top:1px solid var(--st-line)}
+  .st-btn{
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:10px;
+    font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-decoration:none;
+    background:var(--st-green);color:#fff;transition:background .15s
+  }
+  .st-btn:hover{background:var(--st-green-2)}
+  .st-btn:focus-visible{outline:2px solid var(--st-green-2);outline-offset:3px}
+  .st-btn--soft{background:var(--st-mint);color:var(--st-green)}
+  .st-btn--soft:hover{background:#d5eadf}
+  .st-btn--block{width:100%;justify-content:center}
+
+  /* ---------- قوة كلمة السر ---------- */
+  .st-meter{display:flex;gap:5px;margin-top:2px}
+  .st-meter i{flex:1;height:5px;border-radius:3px;background:#e3eae6;transition:background .2s}
+  .st-meter[data-level="1"] i:nth-child(-n+1){background:#d64545}
+  .st-meter[data-level="2"] i:nth-child(-n+2){background:#e0a020}
+  .st-meter[data-level="3"] i:nth-child(-n+3){background:#6bb04a}
+  .st-meter[data-level="4"] i:nth-child(-n+4){background:#136a4d}
+  .st-meter-label{font-size:12.5px;color:var(--st-muted);min-height:18px}
+
+  /* ---------- نصائح الأمان ---------- */
+  .st-card--warn{background:var(--st-amber-bg);border-color:var(--st-amber-line)}
+  .st-card--warn .st-card__badge{background:#fbe8bd;color:var(--st-amber)}
+  .st-tips{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .st-tips li{display:flex;gap:10px;align-items:flex-start;color:#5e4207;font-size:14px;line-height:1.7}
+  .st-tips .ico{color:var(--st-amber);margin-top:5px}
+
+  /* ---------- واتساب ---------- */
+  .st-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 22px;padding:0;list-style:none;counter-reset:s}
+  .st-flow li{counter-increment:s;background:var(--st-bg);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.7;color:var(--st-ink)}
+  .st-flow li::before{
+    content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+    background:var(--st-green);color:#fff;font-size:13px;font-weight:800;margin-bottom:8px
+  }
+  .st-note{font-size:13px;color:var(--st-muted);margin:0 0 22px;line-height:1.8}
+
+  .st-preview{background:var(--st-wa-bg);border-radius:12px;padding:20px;margin-top:6px}
+  .st-preview__cap{font-size:12.5px;color:var(--st-muted);margin-bottom:12px}
+  .st-bubble{
+    max-width:420px;margin-inline-start:auto;background:var(--st-wa);border-radius:12px 12px 4px 12px;
+    padding:12px 14px;box-shadow:0 1px 1px rgba(0,0,0,.12);
+    font-size:14px;line-height:1.9;color:#1b2a22;white-space:pre-wrap;text-align:right;direction:rtl
+  }
+  .st-bubble .url{direction:ltr;unicode-bidi:isolate;display:inline-block;color:#0a6a9a;word-break:break-all}
+  .st-bubble .ph{background:rgba(11,59,43,.1);border-radius:5px;padding:0 5px}
+
+  /* ---------- النظام ---------- */
+  .st-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+  .st-stat{background:var(--st-bg);border-radius:12px;padding:16px}
+  .st-stat span{display:block;font-size:12.5px;color:var(--st-muted)}
+  .st-stat b{display:block;font-size:22px;font-weight:800;margin-top:6px}
+  .st-stat small{font-size:12.5px;font-weight:600;color:var(--st-muted);margin-inline-start:4px}
+  .st-rows{display:grid}
+  .st-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-top:1px solid var(--st-line);font-size:14px}
+  .st-row span{color:var(--st-muted)}
+  .st-row b{font-weight:700;min-width:0}
+  .st-row b.path{direction:ltr;font-size:12.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--st-bg);padding:5px 10px;border-radius:7px}
+
+  .st-about{display:flex;align-items:center;gap:16px;background:var(--st-green);color:#fff;border-radius:var(--st-r);padding:22px 24px}
+  .st-about .st-card__badge{background:rgba(255,255,255,.12);color:#fff}
+  .st-about h2{margin:0;font-size:17px;font-weight:800;color:#fff}
+  .st-about p{margin:5px 0 0;font-size:13px;color:rgba(255,255,255,.72)}
+  .st-about p + p{font-size:12px;color:rgba(255,255,255,.5);direction:ltr;text-align:right}
+
+  /* ---------- شاشات صغيرة ---------- */
+  @media (max-width:860px){
+    .st-layout{grid-template-columns:1fr;gap:18px}
+    .st-nav{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:6px;scrollbar-width:none}
+    .st-nav::-webkit-scrollbar{display:none}
+    .settings-tab{width:auto;flex:none;padding:10px 14px}
+    .settings-tab .st-tab__s{display:none}
+    .settings-tab .st-tab__icon{width:32px;height:32px;font-size:16px}
+    .st-card{padding:18px}
+    .st-flow,.st-stats{grid-template-columns:1fr}
+    .st-row b.path{max-width:200px}
+  }
+  @media (prefers-reduced-motion:reduce){.st *{transition:none!important}}
+</style>
+
+<div class="st" data-settings>
+
+  <div class="st-head">
+    <div>
+      <h1>إعدادات النظام</h1>
+      <p>الحساب، الأمان، رسائل واتساب، ومعلومات النظام في مكان واحد.</p>
+    </div>
+    <a class="st-btn st-btn--soft" href="/admin/backup"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#database-export"/></svg> نسخة احتياطية</a>
   </div>
-  <a class="btn btn--soft btn--sm" href="/admin/backup"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#database-export"/></svg> تنزيل نسخة احتياطية</a>
-</div>
 
-<div class="admin-grid admin-grid--equal">
-  <section class="admin-panel">
-    <div class="admin-panel__head"><h2>حساب المعلم</h2><span>يظهر داخل التطبيق</span></div>
-    <form method="post" action="/admin/settings/profile">
-      <div class="field"><label>الاسم المعروض</label><input class="input" name="name" value="{{ user.name }}" required></div>
-      <div class="field mt-2"><label>اسم المستخدم</label><input class="input" value="{{ user.username }}" disabled dir="ltr"></div>
-      <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الاسم</button>
-    </form>
-  </section>
+  <div class="st-layout">
 
-  <section class="admin-panel">
-    <div class="admin-panel__head"><h2>أمان الحساب</h2><span>كلمة سر الأدمن</span></div>
-    <form method="post" action="/admin/settings/password">
-      <div class="field"><label>كلمة السر الحالية</label><input class="input" type="password" name="current_password" required autocomplete="current-password"></div>
-      <div class="field mt-2"><label>كلمة السر الجديدة</label><input class="input" type="password" name="new_password" minlength="6" required autocomplete="new-password" placeholder="6 أحرف على الأقل"></div>
-      <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg> تحديث كلمة السر</button>
-    </form>
-  </section>
+    <!-- تبويبات الإعدادات -->
+    <nav class="st-nav settings-tabs" role="tablist" aria-label="أقسام الإعدادات" aria-orientation="vertical">
+      <button class="settings-tab is-active" role="tab" id="account" aria-controls="panel-account" aria-selected="true" tabindex="0" data-tab="account">
+        <span class="st-tab__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg></span>
+        <span><span class="st-tab__t">الحساب</span><span class="st-tab__s">الاسم ورابط الموقع</span></span>
+      </button>
+      <button class="settings-tab" role="tab" id="security" aria-controls="panel-security" aria-selected="false" tabindex="-1" data-tab="security">
+        <span class="st-tab__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg></span>
+        <span><span class="st-tab__t">الأمان</span><span class="st-tab__s">كلمة السر ونصائح الحماية</span></span>
+      </button>
+      <button class="settings-tab" role="tab" id="messaging" aria-controls="panel-messaging" aria-selected="false" tabindex="-1" data-tab="messaging">
+        <span class="st-tab__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#message-circle"/></svg></span>
+        <span><span class="st-tab__t">واتساب</span><span class="st-tab__s">رسالة ولي الأمر</span></span>
+      </button>
+      <button class="settings-tab" role="tab" id="system" aria-controls="panel-system" aria-selected="false" tabindex="-1" data-tab="system">
+        <span class="st-tab__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#settings"/></svg></span>
+        <span><span class="st-tab__t">النظام</span><span class="st-tab__s">القاعدة والملفات والإصدار</span></span>
+      </button>
+    </nav>
 
-  <section class="admin-panel" id="whatsapp">
-    <div class="admin-panel__head"><h2>إرسال واتساب</h2><span>{{ 'الإرسال التلقائي مفعّل' if wa_on else 'غير مفعّل' }}</span></div>
-    <form method="post" action="/admin/settings/whatsapp">
-      <div class="field"><label>طريقة الإرسال</label>
-        <select class="select" name="wa_provider">
-          <option value="" {{ 'selected' if not wa.wa_provider }}>يدوي (زر يفتح واتساب برسالة جاهزة)</option>
-          <option value="ultramsg" {{ 'selected' if wa.wa_provider == 'ultramsg' }}>تلقائي عبر UltraMsg (ربط رقمك بمسح QR)</option>
-          <option value="meta" {{ 'selected' if wa.wa_provider == 'meta' }}>تلقائي عبر واتساب الرسمي (Meta Cloud API)</option>
-        </select>
-      </div>
-      <div class="field mt-2"><label>المفتاح (Token)</label><input class="input" type="password" name="wa_token" dir="ltr" autocomplete="new-password" placeholder="{{ 'محفوظ — اتركه فارغًا للإبقاء' if wa.wa_token else 'من لوحة المزوّد' }}"></div>
-      <div class="field mt-2"><label>UltraMsg: رقم النسخة (Instance ID)</label><input class="input" name="wa_instance" value="{{ wa.wa_instance }}" dir="ltr" placeholder="instance12345"></div>
-      <div class="field mt-2"><label>Meta: معرّف رقم الهاتف (Phone number ID)</label><input class="input" name="wa_phone_id" value="{{ wa.wa_phone_id }}" dir="ltr"></div>
-      <div class="field mt-2"><label>Meta: اسم قالب المصادقة المعتمد</label><input class="input" name="wa_template" value="{{ wa.wa_template }}" dir="ltr" placeholder="parent_password"></div>
-      <div class="field mt-2"><label>Meta: لغة القالب</label><input class="input" name="wa_language" value="{{ wa.wa_language or 'ar' }}" dir="ltr"></div>
-      <div class="field mt-2"><label>رابط الموقع (للرسائل وQR بطاقات الطلاب)</label><input class="input" name="site_url" value="{{ wa.site_url }}" dir="ltr" placeholder="https://example.com"></div>
-      <div class="field mt-2"><label>رقم للتجربة (اختياري)</label><input class="input" name="test_phone" dir="ltr" inputmode="tel" placeholder="01012345678"></div>
-      <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ</button>
-    </form>
-  </section>
+    <!-- محتوى التبويبات -->
+    <div class="settings-panels">
 
-  <section class="admin-panel">
-    <div class="admin-panel__head"><h2>معلومات النظام</h2><span>النسخة النهائية</span></div>
-    <div class="summary-row"><span>حجم قاعدة البيانات</span><b>{{ info.db_size }} كيلوبايت</b></div>
-    <div class="summary-row"><span>عدد ملفات PDF</span><b>{{ info.pdf_count }}</b></div>
-    <div class="summary-row"><span>مجلد البيانات</span><b style="font-size:10.5px;direction:ltr;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ info.data_dir }}</b></div>
-    <div class="summary-row"><span>إصدار التطبيق</span><b>1.0</b></div>
-    <a class="btn btn--soft btn--sm btn--block" href="/admin/backup" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg> تنزيل app.db</a>
-  </section>
+      <!-- 1. الحساب -->
+      <section class="settings-panel is-active" id="panel-account" role="tabpanel" aria-labelledby="account">
+        <div class="st-card">
+          <div class="st-card__head">
+            <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg></div>
+            <div><h2>بيانات المعلم</h2><p>يظهر الاسم في واجهة الإدارة.</p></div>
+          </div>
+          <form method="post" action="/admin/settings/profile">
+            <div class="st-field">
+              <label for="f-name">الاسم المعروض</label>
+              <input class="st-input" id="f-name" name="name" value="{{ user.name }}" required>
+            </div>
+            <div class="st-field">
+              <label for="f-username">اسم المستخدم</label>
+              <input class="st-input" id="f-username" value="{{ user.username }}" disabled dir="ltr">
+              <span class="hint">اسم المستخدم ثابت ولا يمكن تغييره.</span>
+            </div>
+            <div class="st-actions">
+              <button class="st-btn" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الاسم</button>
+            </div>
+          </form>
+        </div>
 
-  <section class="admin-panel" style="background:linear-gradient(145deg,#07160f,#0b3b2b);color:#fff;border:0">
-    <svg class="ico" style="font-size:30px;opacity:.85" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-check"/></svg>
-    <h2 style="font-size:17px;margin-top:14px;color:#fff">نصائح للأمان</h2>
-    <ul class="settings-tips">
-      <li>غيّر كلمة سر الأدمن الافتراضية قبل الاستخدام الحقيقي.</li>
-      <li>استخدم كلمات سر مختلفة لكل طالب وولي أمر.</li>
-      <li>احتفظ بنسخة احتياطية دورية من قاعدة البيانات.</li>
-      <li>لا تشارك كلمة سر ولي الأمر مع الطالب.</li>
-    </ul>
-    <div class="small" style="color:rgba(255,255,255,.45);margin-top:14px">إسلام في الأحياء · v1.0 · {{ now_year }}</div>
-  </section>
+        <div class="st-card">
+          <div class="st-card__head">
+            <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#message-circle"/></svg></div>
+            <div><h2>رابط الموقع</h2><p>يُستخدم في رسائل واتساب وروابط الدعوة.</p></div>
+          </div>
+          <form method="post" action="/admin/settings/whatsapp">
+            <input type="hidden" name="tab" value="account">
+            <div class="st-field">
+              <label for="f-site-url-a">الرابط الكامل (مع https://)</label>
+              <input class="st-input" id="f-site-url-a" name="site_url" value="{{ wa_config.site_url }}" dir="ltr" placeholder="https://eslamapp.pythonanywhere.com">
+            </div>
+            <div class="st-actions">
+              <button class="st-btn" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الرابط</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="st-card">
+          <div class="st-card__head">
+            <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#photo"/></svg></div>
+            <div><h2>صورة الفيديو</h2><p>صورة واحدة تظهر على كل الفيديوهات قبل التشغيل. JPG أو PNG أو WEBP حتى 5 ميجابايت، والأفضل بنسبة 16:9.</p></div>
+          </div>
+          {% if video_cover %}
+          <div style="margin-bottom:16px;border-radius:12px;overflow:hidden;border:1px solid var(--st-line);aspect-ratio:16/9;max-width:420px;background:#04100a">
+            <img src="/media/video-cover?v={{ video_cover }}" alt="صورة الفيديو الحالية" style="width:100%;height:100%;object-fit:cover;display:block">
+          </div>
+          {% endif %}
+          <form method="post" action="/admin/settings/video-cover" enctype="multipart/form-data">
+            <div class="st-field">
+              <label for="f-video-cover">{{ 'استبدال الصورة' if video_cover else 'اختر الصورة' }}</label>
+              <input class="st-input" id="f-video-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" required>
+            </div>
+            <div class="st-actions" style="gap:10px;flex-wrap:wrap">
+              <button class="st-btn" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الصورة</button>
+            </div>
+          </form>
+          {% if video_cover %}
+          <form method="post" action="/admin/settings/video-cover/delete" style="margin-top:10px">
+            <button class="st-btn st-btn--soft" type="submit">حذف الصورة والعودة للغلاف الافتراضي</button>
+          </form>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- 2. الأمان -->
+      <section class="settings-panel" id="panel-security" role="tabpanel" aria-labelledby="security" hidden>
+        <div class="st-card">
+          <div class="st-card__head">
+            <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg></div>
+            <div><h2>كلمة سر الأدمن</h2><p>أدخل كلمة السر الحالية ثم اختر كلمة جديدة.</p></div>
+          </div>
+          <form method="post" action="/admin/settings/password">
+            <div class="st-field">
+              <label for="f-cur">كلمة السر الحالية</label>
+              <div class="st-input-wrap">
+                <input class="st-input" id="f-cur" type="password" name="current_password" required autocomplete="current-password" dir="ltr">
+                <button class="st-toggle" type="button" data-toggle="f-cur" aria-controls="f-cur">إظهار</button>
+              </div>
+            </div>
+            <div class="st-field">
+              <label for="f-new">كلمة السر الجديدة</label>
+              <div class="st-input-wrap">
+                <input class="st-input" id="f-new" type="password" name="new_password" minlength="6" required autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr">
+                <button class="st-toggle" type="button" data-toggle="f-new" aria-controls="f-new">إظهار</button>
+              </div>
+              <div class="st-meter" id="pw-meter" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="st-meter-label" id="pw-label" aria-live="polite"></div>
+            </div>
+            <div class="st-actions">
+              <button class="st-btn" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg> تحديث كلمة السر</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="st-card st-card--warn">
+          <div class="st-card__head">
+            <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-check"/></svg></div>
+            <div><h2>نصائح أمان</h2><p>خطوات بسيطة تحمي بيانات الطلاب.</p></div>
+          </div>
+          <ul class="st-tips settings-tips">
+            <li><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg><span>غيّر كلمة سر الأدمن الافتراضية قبل الاستخدام الحقيقي.</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg><span>استخدم كلمات سر قوية ومختلفة لكل طالب وولي أمر.</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg><span>احتفظ بنسخة احتياطية دورية من قاعدة البيانات (زر «نسخة احتياطية» أعلاه).</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg><span>لا تشارك كلمة سر ولي الأمر مع الطالب.</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg><span>فعّل HTTPS دائمًا (PythonAnywhere يوفّره تلقائيًا).</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 3. واتساب (يدوي فقط) -->
+      <section class="settings-panel" id="panel-messaging" role="tabpanel" aria-labelledby="messaging" hidden>
+        <div class="st-card">
+          <div class="st-card__head">
+            <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#message-circle"/></svg></div>
+            <div><h2>إرسال واتساب لولي الأمر</h2><p>الإرسال يدوي بالكامل، ولا يوجد إرسال تلقائي.</p></div>
+          </div>
+
+          <ol class="st-flow">
+            <li>أنشئ كلمة سر لولي الأمر من صفحة الطلاب.</li>
+            <li>اضغط زر <strong>«إرسال عبر واتساب»</strong> فتفتح رسالة جاهزة باسم الطالب وكلمة السر.</li>
+            <li>راجع الرسالة واضغط «إرسال» من واتساب.</li>
+          </ol>
+          <p class="st-note">لا يحتاج الإرسال إلى API خارجي ولا مفاتيح، وأنت تتحكم في كل رسالة قبل خروجها.</p>
+
+          <form method="post" action="/admin/settings/whatsapp">
+            <input type="hidden" name="tab" value="messaging">
+            <div class="st-field">
+              <label for="f-site-url-b">رابط الموقع (يظهر في الرسالة)</label>
+              <input class="st-input" id="f-site-url-b" name="site_url" value="{{ wa_config.site_url }}" dir="ltr" placeholder="https://eslamapp.pythonanywhere.com">
+            </div>
+            <div class="st-actions">
+              <button class="st-btn" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الرابط</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="st-card">
+          <div class="st-preview">
+            <div class="st-preview__cap">هكذا ستصل الرسالة إلى ولي الأمر (يتحدث الرابط أثناء الكتابة)</div>
+            <div class="st-bubble" id="wa-bubble">مرحبًا، هذه رسالة من منصة «إسلام في الأحياء».
+ولي أمر الطالب: <span class="ph">{{ 'اسم_الطالب' }}</span>
+كلمة سر ولي الأمر: <span class="ph">{{ '123456' }}</span>
+للمتابعة: سجّل الدخول بحساب الطالب ثم افتح «منطقة ولي الأمر».
+<span class="url" id="wa-url">{{ wa_config.site_url or 'https://eslamapp.pythonanywhere.com' }}</span>
+يمكنك تغيير كلمة السر من داخل منطقة ولي الأمر.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. النظام -->
+      <section class="settings-panel" id="panel-system" role="tabpanel" aria-labelledby="system" hidden>
+        <div class="st-card">
+          <div class="st-card__head">
+            <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#settings"/></svg></div>
+            <div><h2>معلومات النظام</h2><p>حالة البيانات والملفات الحالية.</p></div>
+          </div>
+
+          <div class="st-stats">
+            <div class="st-stat"><span>حجم قاعدة البيانات</span><b>{{ info.db_size }}<small>كيلوبايت</small></b></div>
+            <div class="st-stat"><span>عدد ملفات PDF</span><b>{{ info.pdf_count }}</b></div>
+            <div class="st-stat"><span>إصدار التطبيق</span><b>1.0</b></div>
+          </div>
+
+          <div class="st-rows">
+            <div class="st-row"><span>مجلد البيانات</span><b class="path" title="{{ info.data_dir }}">{{ info.data_dir }}</b></div>
+          </div>
+
+          <div class="st-actions">
+            <a class="st-btn st-btn--soft st-btn--block" href="/admin/backup"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg> تنزيل app.db</a>
+          </div>
+        </div>
+
+        <div class="st-about">
+          <div class="st-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-check"/></svg></div>
+          <div>
+            <h2>إسلام في الأحياء</h2>
+            <p>الإصدار 1.0 · {{ now_year }}</p>
+            <p>Flask + SQLite · PWA · Service Worker · Code39 · Google Drive PDFs</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
 </div>
 {% endblock %}

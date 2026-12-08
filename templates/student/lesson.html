@@ -16,10 +16,10 @@
   <span>{{ lesson.title }}</span>
 </div>
 
-<div class="lesson-layout">
+<div class="lesson-layout" data-scroll-save="lesson-layout">
   <div>
     <div class="player-shell" data-player
-         data-kind="{{ source.kind }}" data-src="{{ source.src }}"
+         data-kind="{{ source.kind }}"
          data-label="{{ source.label }}"
          data-start="{{ watch.last_position if watch else 0 }}"
          data-lesson="{{ lesson.id }}" data-duration="{{ lesson.duration }}"
@@ -39,7 +39,7 @@
       {% endif %}
 
       {% if source.kind != 'none' %}
-      <div class="player-cover" data-player-cover style="--c1:{{ lesson.color1 }};--c2:{{ lesson.color2 }}">
+      <div class="player-cover{{ ' has-image' if video_cover }}" data-player-cover style="--c1:{{ lesson.color1 }};--c2:{{ lesson.color2 }}{% if video_cover %};--cover-img:url('/media/video-cover?v={{ video_cover }}'){% endif %}">
         <span class="player-cover__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg> {{ lesson.duration|dur }}</span>
         <button class="player-cover__play" type="button" data-player-start aria-label="تشغيل">
           <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg>

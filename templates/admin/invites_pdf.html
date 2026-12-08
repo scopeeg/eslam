@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>طباعة باركود الدعوات</title>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+  <style>
+    @page { size: A4 portrait; margin: 8mm; }
+    :root { --pt-ink:#06281c; --pt-line:#9aa5a0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9ebe7; color: var(--pt-ink); font-family: var(--font, "Cairo", Tahoma, sans-serif); }
+
+    /* ---------- شريط التحكم (لا يُطبع) ---------- */
+    .pt-bar { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #d8ddd9; padding: 12px 18px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .pt-bar__info { font-size: 14px; line-height: 1.7; }
+    .pt-bar__info b { font-size: 16px; }
+    .pt-bar__info small { display: block; color: #5d6f66; font-size: 12px; }
+    .pt-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
+    .pt-filters select { min-height: 38px; padding: 0 10px; border: 1.5px solid #cdd6d1; border-radius: 10px; background: #fff; font: inherit; font-size: 13px; }
+    .pt-actions { display: flex; gap: 8px; align-items: center; }
+    .pt-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: #0d7a56; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .pt-btn:hover { background: #096348; }
+    .pt-btn--soft { background: #e6f2ec; color: #063d2c; }
+    .pt-btn--soft:hover { background: #d5eadf; }
+    .pt-btn .ico { width: 1.15em; height: 1.15em; }
+    .pt-tip { max-width: 1100px; margin: 12px auto 0; padding: 0 18px; font-size: 12.5px; color: #5d6f66; }
+    .pt-empty { max-width: 560px; margin: 60px auto; background: #fff; border-radius: 14px; padding: 40px 24px; text-align: center; color: #5d6f66; }
+
+    /* ---------- الورقة: 20 باركود = 4 أعمدة × 5 صفوف ---------- */
+    .pt-pages { padding: 18px 0 40px; display: grid; gap: 18px; justify-items: center; }
+    .pt-page {
+      width: 194mm; height: 280mm; background: #fff; padding: 0;
+      display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3mm;
+      box-shadow: 0 6px 24px rgba(0,0,0,.14); position: relative;
+    }
+    .pt-ticket {
+      border: 1.2px dashed var(--pt-line); border-radius: 3mm; padding: 2.5mm 2mm 2mm;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+      overflow: hidden; background: #fff;
+    }
+    .pt-ticket__qr { width: 30mm; height: 30mm; flex: none; }
+    .pt-ticket__qr img, .pt-ticket__qr svg { width: 100%; height: 100%; display: block; }
+    .pt-ticket__title { font-size: 8.5pt; font-weight: 800; line-height: 1.35; margin: 0; max-height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .pt-ticket__unit { font-size: 6.5pt; color: #55625c; margin: 0; line-height: 1.3; max-height: 1.3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+    .pt-ticket__code { font-family: ui-monospace, Consolas, monospace; direction: ltr; unicode-bidi: isolate; font-size: 10.5pt; font-weight: 800; letter-spacing: .12em; background: #eef3f0; border-radius: 1.5mm; padding: .6mm 2mm; }
+    .pt-ticket__note { font-size: 5.8pt; color: #6b7a72; margin: 0; line-height: 1.3; }
+    .pt-page__no { position: absolute; inset-inline-start: 0; bottom: -7mm; font-size: 8pt; color: #7a867f; }
+
+    @media (max-width: 860px) { .pt-page { zoom: .55; } }
+    @media (max-width: 520px) { .pt-page { zoom: .4; } }
+
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .pt-pages { padding: 0; gap: 0; display: block; }
+      .pt-page { box-shadow: none; margin: 0; zoom: 1 !important; break-after: page; page-break-after: always; }
+      .pt-page:last-child { break-after: auto; page-break-after: auto; }
+      .pt-page__no { display: none; }
+      .pt-ticket { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print pt-bar">
+    <div class="pt-bar__info">
+      <b>{{ items|length }}</b> باركود · <b>{{ pages|length }}</b> {{ 'ورقة' if pages|length == 1 else 'ورقات' }}
+      <small>{{ per_sheet }} باركود في كل ورقة A4 ·
+        {% if status == 'selected' %}دعوات محددة من القائمة
+        {% else %}الحالة: {{ {'unused':'غير المستخدمة','used':'المستخدمة','expired':'المنتهية','revoked':'الملغاة','all':'الكل'}.get(status, status) }}{% endif %}</small>
+    </div>
+
+    {% if status != 'selected' %}
+    <form class="pt-filters" method="get" action="/admin/invites/pdf">
+      <select name="status" aria-label="الحالة" onchange="this.form.submit()">
+        <option value="unused" {% if status == 'unused' %}selected{% endif %}>غير المستخدمة</option>
+        <option value="used" {% if status == 'used' %}selected{% endif %}>المستخدمة</option>
+        <option value="expired" {% if status == 'expired' %}selected{% endif %}>المنتهية</option>
+        <option value="revoked" {% if status == 'revoked' %}selected{% endif %}>الملغاة</option>
+        <option value="all" {% if status == 'all' %}selected{% endif %}>الكل</option>
+      </select>
+      <select name="unit_id" aria-label="الوحدة" onchange="this.form.submit()">
+        <option value="">كل الوحدات</option>
+        {% for u in units %}<option value="{{ u.id }}" {% if unit_id == u.id %}selected{% endif %}>{{ u.stage_name }} · {{ u.title }}</option>{% endfor %}
+      </select>
+      <select name="limit" aria-label="العدد" onchange="this.form.submit()">
+        <option value="">كل العدد</option>
+        {% for n in [per_sheet, per_sheet * 2, per_sheet * 3, per_sheet * 5] %}<option value="{{ n }}" {% if limit == n %}selected{% endif %}>أول {{ n }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+
+    <div class="pt-actions">
+      <a class="pt-btn pt-btn--soft" href="/admin/invites">رجوع</a>
+      <button class="pt-btn" type="button" onclick="window.print()" {% if not items %}disabled{% endif %}>
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#printer"/></svg> طباعة / حفظ PDF
+      </button>
+    </div>
+  </div>
+
+  {% if items %}
+  <p class="no-print pt-tip">في نافذة الطباعة اختر الورق <b>A4</b> والتحجيم <b>100%</b> (أو «الحجم الفعلي») والهوامش «الافتراضية» حتى تخرج الورقة بـ {{ per_sheet }} باركود بالضبط.{% if not qr_ok %} <b style="color:#c0392b">مكتبة QR غير مثبّتة (pip install segno).</b>{% endif %}</p>
+
+  <div class="pt-pages">
+    {% for page in pages %}
+    <section class="pt-page" aria-label="ورقة {{ loop.index }} من {{ pages|length }}">
+      {% for i in page %}
+      <div class="pt-ticket">
+        <div class="pt-ticket__qr">
+          {% if qr_ok %}
+          <img src="/admin/invites/{{ i.id }}/qr.svg" alt="QR {{ i.code }}">
+          {% else %}
+          <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f0f0f0" stroke="#bbb" stroke-dasharray="4"/><text x="50" y="54" text-anchor="middle" font-size="10" fill="#888">QR غير متاح</text></svg>
+          {% endif %}
+        </div>
+        <p class="pt-ticket__title">{{ i.lesson_title }}</p>
+        <p class="pt-ticket__unit">{{ i.unit_title }}</p>
+        <span class="pt-ticket__code">{{ i.code }}</span>
+        <p class="pt-ticket__note">امسح الرمز أو أدخل الكود · يعمل مرة واحدة</p>
+      </div>
+      {% endfor %}
+      <span class="no-print pt-page__no">ورقة {{ loop.index }} / {{ pages|length }}</span>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="no-print pt-empty">لا توجد دعوات مطابقة للطباعة. غيّر الفلتر أو أنشئ دعوات جديدة من صفحة الدعوات.</div>
+  {% endif %}
+
+  {% include "_pwa.html" %}
+</body>
+</html>

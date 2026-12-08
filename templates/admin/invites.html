@@ -2,86 +2,264 @@
 {% block title %}روابط الدعوة{% endblock %}
 {% block page_title %}روابط الدعوة{% endblock %}
 {% block page_actions %}
-<a class="btn btn--soft btn--sm" href="/admin/invites/print" target="_blank" data-no-spa><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#printer"/></svg> طباعة الروابط غير المستخدمة</a>
+<a class="btn btn--soft btn--sm" href="/admin/invites/pdf?status=unused" target="_blank" data-no-spa><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#printer"/></svg> طباعة الباركود</a>
 {% endblock %}
 
 {% block content %}
-<div class="admin-page-head">
-  <div>
-    <h1>روابط دعوة المشاهدة</h1>
-    <p>كل رابط (ومعه QR وكود من 10 حروف وأرقام) يفتح <b>حلقة واحدة</b> ويعمل <b>مرة واحدة</b> لشخص واحد، ثم يبقى مشاهدته صالحة {{ guest_hours }} ساعة.</p>
+<style>
+  .inv{display:grid;gap:18px}
+  .inv .ico{width:1.1em;height:1.1em;flex:none}
+  .inv-lead{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.9;max-width:70ch}
+
+  /* ---------- الحالات (تعمل كفلاتر) ---------- */
+  .inv-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .inv-stat{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;display:grid;gap:4px;transition:border-color .15s,background .15s}
+  .inv-stat:hover{border-color:var(--line-strong)}
+  .inv-stat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .inv-stat b{font-size:24px;font-weight:800;line-height:1.1;color:var(--ink)}
+  .inv-stat span{font-size:12.5px;color:var(--muted)}
+  .inv-stat.is-active{border-color:var(--accent);background:var(--accent-soft)}
+  .inv-stat.is-active b,.inv-stat.is-active span{color:var(--accent-ink)}
+
+  /* ---------- الإنشاء + الطباعة ---------- */
+  .inv-top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+  .inv-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:20px;box-shadow:var(--shadow-sm)}
+  .inv-card h2{margin:0 0 4px;font-size:16px;font-weight:800}
+  .inv-card > p{margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.8}
+
+  .inv-mode{position:absolute;opacity:0;pointer-events:none}
+  .inv-seg{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:16px}
+  .inv-seg label{padding:8px 18px;border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;color:var(--muted);text-align:center}
+  #m-lesson:checked ~ .inv-seg label[for="m-lesson"],
+  #m-unit:checked ~ .inv-seg label[for="m-unit"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+  #m-lesson:focus-visible ~ .inv-seg label[for="m-lesson"],
+  #m-unit:focus-visible ~ .inv-seg label[for="m-unit"]{outline:2px solid var(--accent)}
+  #m-unit:checked ~ .inv-form--lesson,#m-lesson:checked ~ .inv-form--unit{display:none}
+  .inv-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .inv-form .field label{font-size:13px;font-weight:700}
+  .inv-form .btn{margin-top:16px}
+
+  .inv-quick{display:grid;gap:10px}
+  .inv-quick .btn{justify-content:flex-start}
+  .inv-sheet-note{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);color:var(--accent-ink);border-radius:var(--r-xs);padding:12px 14px;font-size:12.5px;line-height:1.8;margin-top:14px}
+
+  /* ---------- شريط البحث ---------- */
+  .inv-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;box-shadow:var(--shadow-sm)}
+  .inv-search{position:relative;flex:1;min-width:200px}
+  .inv-search .ico{position:absolute;inset-block:0;inset-inline-start:12px;margin:auto 0;color:var(--faint)}
+  .inv-search .input{padding-inline-start:38px;width:100%}
+  .inv-check{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .inv-check input,.inv-row__sel input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+  .inv-count{font-size:12.5px;color:var(--muted);white-space:nowrap}
+
+  /* ---------- القائمة ---------- */
+  .inv-list{display:grid;gap:14px}
+  .inv-unit{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+  .inv-unit[hidden],.inv-lesson[hidden],.inv-row[hidden]{display:none}
+  .inv-unit > summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+  .inv-unit > summary::-webkit-details-marker{display:none}
+  .inv-unit > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .inv-unit__chev{transition:transform .18s;color:var(--muted)}
+  .inv-unit[open] .inv-unit__chev{transform:rotate(180deg)}
+  .inv-unit__name{flex:1;min-width:0}
+  .inv-unit__name b{display:block;font-size:15px}
+  .inv-unit__name small{color:var(--muted);font-size:12px}
+  .inv-unit__meta{font-size:12.5px;color:var(--muted);white-space:nowrap}
+
+  .inv-lesson{border-top:1px solid var(--line)}
+  .inv-lesson__title{margin:0;padding:12px 18px 6px;font-size:13.5px;font-weight:800;color:var(--ink-2)}
+  .inv-row{display:grid;grid-template-columns:auto 56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 18px;border-top:1px dashed var(--line)}
+  .inv-lesson__title + .inv-row{border-top:0}
+  .inv-row.is-new{background:var(--accent-soft)}
+  .inv-row.is-dead .inv-row__main{opacity:.6}
+  .inv-row__qr{width:56px;height:56px;border-radius:9px;background:#fff;padding:3px;border:1px solid var(--line);display:block}
+  .inv-row__qr img{width:100%;height:100%;display:block}
+  .inv-row__main{min-width:0;display:grid;gap:4px}
+  .inv-row__top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .inv-row__url{direction:ltr;unicode-bidi:isolate;font-size:11px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+  .inv-row__used{font-size:12px;color:var(--muted)}
+  .inv-row__acts{display:flex;gap:6px;align-items:center}
+  .inv-row__acts form{margin:0}
+
+  .inv-empty{text-align:center;padding:44px 20px;color:var(--muted);background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--r-md)}
+  .inv-empty[hidden]{display:none}
+
+  /* ---------- شريط التحديد ---------- */
+  .inv-bar{position:fixed;inset-inline:0;bottom:16px;z-index:40;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
+  .inv-bar[hidden]{display:none}
+  .inv-bar__in{pointer-events:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 18px;box-shadow:var(--shadow-lg);max-width:100%}
+  .inv-bar__txt{font-size:13.5px;font-weight:700}
+  .inv-bar__txt small{display:block;font-weight:500;opacity:.7;font-size:11.5px}
+  .inv-bar .btn--primary{background:var(--lime);color:#06281c}
+  .inv-bar .btn--ghost{color:var(--bg)}
+  .inv-bar .btn--ghost:hover{background:rgba(255,255,255,.12)}
+
+  @media (max-width:980px){.inv-top{grid-template-columns:1fr}.inv-stats{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:640px){
+    .inv-stats{grid-template-columns:repeat(2,1fr)}
+    .inv-fields{grid-template-columns:1fr}
+    .inv-row{grid-template-columns:auto 48px minmax(0,1fr);gap:10px;padding:10px 14px}
+    .inv-row__qr{width:48px;height:48px}
+    .inv-row__acts{grid-column:1 / -1;flex-wrap:wrap}
+    .inv-unit > summary{padding:12px 14px;flex-wrap:wrap}
+  }
+  @media (prefers-reduced-motion:reduce){.inv *{transition:none!important}}
+</style>
+
+<div class="inv" data-invites data-per-sheet="{{ per_sheet }}">
+
+  <div class="admin-page-head">
+    <div>
+      <h1>روابط دعوة المشاهدة</h1>
+      <p class="inv-lead">كل دعوة (رابط وQR وكود من 10 حروف وأرقام) تفتح <b>حلقة واحدة</b> وتعمل <b>مرة واحدة</b> لشخص واحد، وبعدها تبقى مشاهدته صالحة {{ guest_hours }} ساعة.</p>
+    </div>
   </div>
-</div>
 
-{% if not qr_ok %}
-<div class="toast toast--error" style="position:static;animation:none;margin-bottom:16px">
-  <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#alert-triangle"/></svg>
-  <span>مكتبة رموز QR غير مثبّتة. شغّل <code dir="ltr">pip install -r requirements.txt</code> ثم أعد تشغيل التطبيق. الروابط والأكواد تعمل بدونها.</span>
-</div>
-{% endif %}
-<section class="admin-panel">
-  <div class="admin-panel__head"><h2>إنشاء دعوات جديدة</h2><span>{{ counts.unused }} غير مستخدمة · {{ counts.used }} مستخدمة</span></div>
-  <form method="post" action="/admin/invites">
-    <div class="field"><label for="lesson_id">الحلقة</label>
-      <select class="select" id="lesson_id" name="lesson_id" required>
-        <option value="">اختر الحلقة…</option>
-        {% set ns = namespace(group=None) %}
-        {% for l in lessons %}
-          {% if ns.group != l.stage_name %}{% if ns.group %}</optgroup>{% endif %}<optgroup label="{{ l.stage_name }}">{% set ns.group = l.stage_name %}{% endif %}
-          <option value="{{ l.id }}">{{ l.unit_title }} · {{ l.title }}</option>
-        {% endfor %}
-        {% if ns.group %}</optgroup>{% endif %}
-      </select>
-    </div>
-    <div class="admin-grid admin-grid--equal" style="margin-top:12px">
-      <div class="field"><label for="count">عدد الروابط (حتى 50)</label><input class="input" id="count" name="count" type="number" min="1" max="50" value="1" required></div>
-      <div class="field"><label for="note">ملاحظة (اختياري)</label><input class="input" id="note" name="note" maxlength="120" placeholder="مثال: لمجموعة السنتر"></div>
-    </div>
-    <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px" {% if not lessons %}disabled{% endif %}><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> إنشاء</button>
-    {% if not lessons %}<span class="tiny muted" style="margin-inline-start:10px">أضف حلقة من «الدروس والوحدات» أولًا.</span>{% endif %}
-  </form>
-</section>
+  {% if not qr_ok %}
+  <div class="toast toast--error" style="position:static;animation:none">
+    <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#alert-triangle"/></svg>
+    <span>مكتبة رموز QR غير مثبّتة. شغّل <code dir="ltr">pip install segno</code> ثم أعد تشغيل التطبيق. الروابط والأكواد تعمل بدونها.</span>
+  </div>
+  {% endif %}
 
-{% if items %}
-<div class="invite-grid">
-  {% for i in items %}
-  <article class="invite-card {{ 'is-new' if loop.index <= new_count }} {{ 'is-dead' if i.status in ['revoked','expired'] }}">
-    <a class="invite-card__qr" href="/admin/invites/{{ i.id }}/qr.svg" target="_blank" data-no-spa title="فتح QR كبيرًا"><img src="/admin/invites/{{ i.id }}/qr.svg" alt="QR" loading="lazy"></a>
-    <div style="min-width:0">
-      <h3>{{ i.lesson_title }}</h3>
-      <p>{{ i.stage_name }} · {{ i.unit_title }}{% if i.note %} · {{ i.note }}{% endif %}</p>
-      <div class="invite-card__link">
-        <span class="invite-code">{{ i.code }}</span>
-        <span class="status-dot {{ {'unused':'status-dot--ok','used':'status-dot--wait','expired':'','revoked':'status-dot--bad'}[i.status] }}">
-          {{ {'unused':'لم تُستخدم','used':'استُخدمت','expired':'انتهت المشاهدة','revoked':'ملغاة'}[i.status] }}
-        </span>
+  <!-- الحالات = فلاتر -->
+  <div class="inv-stats" role="group" aria-label="تصفية حسب الحالة">
+    <button type="button" class="inv-stat is-active" data-inv-filter="all" aria-pressed="true"><b>{{ items|length }}</b><span>كل الدعوات</span></button>
+    <button type="button" class="inv-stat" data-inv-filter="unused" aria-pressed="false"><b>{{ counts.unused }}</b><span>لم تُستخدم</span></button>
+    <button type="button" class="inv-stat" data-inv-filter="used" aria-pressed="false"><b>{{ counts.used }}</b><span>استُخدمت</span></button>
+    <button type="button" class="inv-stat" data-inv-filter="expired" aria-pressed="false"><b>{{ counts.expired }}</b><span>انتهت المشاهدة</span></button>
+    <button type="button" class="inv-stat" data-inv-filter="revoked" aria-pressed="false"><b>{{ counts.revoked }}</b><span>ملغاة</span></button>
+  </div>
+
+  <!-- إنشاء + طباعة -->
+  <div class="inv-top">
+    <section class="inv-card" aria-labelledby="inv-create-h">
+      <h2 id="inv-create-h">إنشاء دعوات جديدة</h2>
+      <p>اختر حلقة واحدة، أو أنشئ دفعة لكل دروس وحدة كاملة.</p>
+
+      <input class="inv-mode" type="radio" name="inv-mode" id="m-lesson" checked>
+      <input class="inv-mode" type="radio" name="inv-mode" id="m-unit">
+      <div class="inv-seg" role="presentation">
+        <label for="m-lesson">حلقة واحدة</label>
+        <label for="m-unit">وحدة كاملة</label>
       </div>
-      <div class="invite-card__link"><small>{{ i.url }}</small></div>
-      {% if i.used_at %}
-      <p style="margin-top:6px">فتحها <b>{{ i.guest_name or '—' }}</b> · {{ i.used_at[:16] }} · شاهد {{ (i.watched // 60) }} دقيقة</p>
-      {% endif %}
-    </div>
-    <div class="invite-card__acts">
-      <button class="btn btn--soft btn--sm" type="button" data-copy="{{ i.url }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#copy"/></svg> نسخ الرابط</button>
-      <form method="post" action="/admin/invites/{{ i.id }}/revoke"><button class="btn btn--ghost btn--sm btn--block" type="submit">{{ 'تفعيل' if i.revoked else 'إلغاء' }}</button></form>
-      <form method="post" action="/admin/invites/{{ i.id }}/delete" data-confirm="حذف الدعوة{% if i.used_by %} وحساب الضيف المرتبط بها{% endif %} نهائيًا؟"><button class="btn btn--ghost btn--sm btn--block" type="submit" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trash"/></svg> حذف</button></form>
-    </div>
-  </article>
-  {% endfor %}
-</div>
-{% else %}
-<div class="admin-panel" style="text-align:center;padding:50px 20px;margin-top:18px"><p class="muted">لا توجد دعوات بعد. أنشئ أول رابط من النموذج أعلاه.</p></div>
-{% endif %}
 
-<script>
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-copy]');
-    if (!btn) return;
-    var text = btn.getAttribute('data-copy');
-    var done = function () { var o = btn.innerHTML; btn.textContent = 'تم النسخ ✓'; setTimeout(function () { btn.innerHTML = o; }, 1600); };
-    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); return; }
-    var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
-    try { document.execCommand('copy'); done(); } catch (err) {} t.remove();
-  });
-</script>
+      <form class="inv-form inv-form--lesson" method="post" action="/admin/invites">
+        <div class="field"><label for="lesson_id">الحلقة</label>
+          <select class="select" id="lesson_id" name="lesson_id" required>
+            <option value="">اختر الحلقة…</option>
+            {% set ns = namespace(group=None) %}
+            {% for l in lessons %}
+              {% if ns.group != l.stage_name %}{% if ns.group %}</optgroup>{% endif %}<optgroup label="{{ l.stage_name }}">{% set ns.group = l.stage_name %}{% endif %}
+              <option value="{{ l.id }}">{{ l.unit_title }} · {{ l.title }}</option>
+            {% endfor %}
+            {% if ns.group %}</optgroup>{% endif %}
+          </select>
+        </div>
+        <div class="inv-fields">
+          <div class="field"><label for="count">عدد الروابط (حتى 50)</label><input class="input" id="count" name="count" type="number" min="1" max="50" value="20" required></div>
+          <div class="field"><label for="note">ملاحظة (اختياري)</label><input class="input" id="note" name="note" maxlength="120" placeholder="مثال: لمجموعة السنتر"></div>
+        </div>
+        <button class="btn btn--primary btn--sm" type="submit" {% if not lessons %}disabled{% endif %}><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> إنشاء الدعوات</button>
+        {% if not lessons %}<span class="tiny muted" style="margin-inline-start:10px">أضف حلقة من «الدروس والوحدات» أولًا.</span>{% endif %}
+      </form>
+
+      <form class="inv-form inv-form--unit" method="post" action="/admin/invites/batch">
+        <div class="field"><label for="unit_id">الوحدة</label>
+          <select class="select" id="unit_id" name="unit_id" required>
+            <option value="">اختر الوحدة…</option>
+            {% for u in units %}<option value="{{ u.id }}">{{ u.stage_name }} · {{ u.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="inv-fields">
+          <div class="field"><label for="per_lesson">عدد الروابط لكل درس (حتى 20)</label><input class="input" id="per_lesson" name="per_lesson" type="number" min="1" max="20" value="1" required></div>
+          <div class="field"><label for="note_unit">ملاحظة (اختياري)</label><input class="input" id="note_unit" name="note" maxlength="120" placeholder="مثال: دفعة ديسمبر"></div>
+        </div>
+        <p class="tiny muted" style="margin:10px 0 0">يُنشأ العدد المحدد لكل درس منشور داخل الوحدة.</p>
+        <button class="btn btn--primary btn--sm" type="submit" {% if not units %}disabled{% endif %}><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> إنشاء دفعة للوحدة</button>
+        {% if not units %}<span class="tiny muted" style="margin-inline-start:10px">أضف وحدة من «الدروس والوحدات» أولًا.</span>{% endif %}
+      </form>
+    </section>
+
+    <section class="inv-card" aria-labelledby="inv-print-h">
+      <h2 id="inv-print-h">طباعة الباركود</h2>
+      <p>ورقة A4 واحدة تتسع لـ <b>{{ per_sheet }}</b> باركود (4 × 5)، جاهزة للقص.</p>
+      <div class="inv-quick">
+        <a class="btn btn--primary" href="/admin/invites/pdf?status=unused&amp;limit={{ per_sheet }}" target="_blank" data-no-spa><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#printer"/></svg> طباعة أول {{ per_sheet }} غير مستخدمة</a>
+        <a class="btn btn--soft" href="/admin/invites/pdf?status=unused" target="_blank" data-no-spa><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#qrcode"/></svg> كل غير المستخدمة ({{ counts.unused }})</a>
+        {% if items %}<button class="btn btn--soft" type="button" data-inv-pick="{{ per_sheet }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> تحديد {{ per_sheet }} من القائمة</button>{% endif %}
+      </div>
+      <div class="inv-sheet-note">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg>
+        <span>حدّد أي دعوات من القائمة بالمربعات، فيظهر شريط الطباعة أسفل الشاشة. إن زاد المحدد عن {{ per_sheet }} يُقسَّم تلقائيًا إلى ورقات.</span>
+      </div>
+    </section>
+  </div>
+
+  {% if items %}
+  <!-- شريط البحث -->
+  <div class="inv-toolbar">
+    <label class="inv-check"><input type="checkbox" data-inv-master> تحديد الظاهر</label>
+    <div class="inv-search">
+      <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#search"/></svg>
+      <input class="input" type="search" data-inv-search placeholder="ابحث بالكود أو اسم الحلقة أو الملاحظة…" aria-label="بحث في الدعوات" autocomplete="off">
+    </div>
+    <span class="inv-count" data-inv-count aria-live="polite">المعروض: {{ items|length }}</span>
+  </div>
+
+  <div class="inv-list">
+    {% for g in groups %}
+    <details class="inv-unit" data-inv-unit open>
+      <summary>
+        <svg class="ico inv-unit__chev" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-down"/></svg>
+        <span class="inv-unit__name"><b>{{ g.unit_title }}</b><small>{{ g.stage_name }}</small></span>
+        <span class="inv-unit__meta">{{ g.total }} دعوة · {{ g.unused }} غير مستخدمة</span>
+        <button class="btn btn--soft btn--sm" type="button" data-inv-pick-unit>تحديد غير المستخدمة</button>
+      </summary>
+      {% for lesson in g.lessons %}
+      <div class="inv-lesson" data-inv-lesson>
+        <h3 class="inv-lesson__title">{{ lesson.title }}</h3>
+        {% for i in lesson.invites %}
+        <article class="inv-row {{ 'is-new' if i.id in new_ids }} {{ 'is-dead' if i.status in ['revoked','expired'] }}"
+                 data-inv-row data-id="{{ i.id }}" data-status="{{ i.status }}"
+                 data-text="{{ (i.code ~ ' ' ~ i.lesson_title ~ ' ' ~ i.unit_title ~ ' ' ~ (i.note or '') ~ ' ' ~ (i.guest_name or ''))|lower }}">
+          <label class="inv-row__sel"><input type="checkbox" data-inv-check value="{{ i.id }}" aria-label="تحديد الدعوة {{ i.code }}"></label>
+          <a class="inv-row__qr" href="/admin/invites/{{ i.id }}/qr.svg" target="_blank" data-no-spa title="فتح QR كبيرًا"><img src="/admin/invites/{{ i.id }}/qr.svg" alt="QR {{ i.code }}" loading="lazy"></a>
+          <div class="inv-row__main">
+            <div class="inv-row__top">
+              <span class="invite-code">{{ i.code }}</span>
+              <span class="status-dot {{ {'unused':'status-dot--ok','used':'status-dot--wait','expired':'','revoked':'status-dot--bad'}[i.status] }}">{{ {'unused':'لم تُستخدم','used':'استُخدمت','expired':'انتهت المشاهدة','revoked':'ملغاة'}[i.status] }}</span>
+              {% if i.note %}<span class="tiny muted">{{ i.note }}</span>{% endif %}
+            </div>
+            <div class="inv-row__url">{{ i.url }}</div>
+            {% if i.used_at %}<div class="inv-row__used">فتحها <b>{{ i.guest_name or '—' }}</b> · {{ i.used_at[:16] }} · شاهد {{ (i.watched // 60) }} دقيقة</div>{% endif %}
+          </div>
+          <div class="inv-row__acts">
+            <button class="btn btn--soft btn--sm" type="button" data-copy="{{ i.url }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#copy"/></svg> نسخ</button>
+            <form method="post" action="/admin/invites/{{ i.id }}/revoke"><button class="btn btn--ghost btn--sm" type="submit">{{ 'تفعيل' if i.revoked else 'إلغاء' }}</button></form>
+            <form method="post" action="/admin/invites/{{ i.id }}/delete" data-confirm="حذف الدعوة{% if i.used_by %} وحساب الضيف المرتبط بها{% endif %} نهائيًا؟"><button class="btn btn--ghost btn--sm" type="submit" style="color:var(--danger)" aria-label="حذف الدعوة {{ i.code }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trash"/></svg></button></form>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </details>
+    {% endfor %}
+  </div>
+
+  <div class="inv-empty" data-inv-empty hidden>لا توجد دعوات مطابقة. غيّر الحالة أو كلمة البحث.</div>
+
+  <!-- شريط التحديد والطباعة -->
+  <div class="inv-bar" data-inv-bar hidden>
+    <div class="inv-bar__in" role="region" aria-label="طباعة الدعوات المحددة">
+      <div class="inv-bar__txt"><span data-inv-selected>0</span> محددة<small data-inv-sheets></small></div>
+      <button class="btn btn--primary btn--sm" type="button" data-inv-print><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#printer"/></svg> طباعة المحدد</button>
+      <button class="btn btn--ghost btn--sm" type="button" data-inv-clear>إلغاء التحديد</button>
+    </div>
+  </div>
+  {% else %}
+  <div class="inv-empty">لا توجد دعوات بعد. أنشئ أول رابط من النموذج أعلاه.</div>
+  {% endif %}
+
+</div>
 {% endblock %}

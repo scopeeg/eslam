@@ -2,6 +2,12 @@
 (function () {
   "use strict";
 
+  /* رابط الفيديو لا يُكتب في كود الصفحة: يُطلب من الخادم بعد التحقق من الجلسة ويُحفظ في متغير فقط. */
+  var holder = document.querySelector("[data-player]");
+  if (!holder) return;
+  var SOURCE = "";
+
+  function run() {
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
@@ -153,10 +159,10 @@
       addEventListener: function (name, fn) { (listeners[name] = listeners[name] || []).push(fn); },
       setAttribute: function () {},
       removeAttribute: function () {},
-      getAttribute: function () { return shell.getAttribute("data-src") || ""; }
+      getAttribute: function () { return SOURCE; }
     };
 
-    var base = shell.getAttribute("data-src") || "";
+    var base = SOURCE;
     var join = base.indexOf("?") > -1 ? "&" : "?";
     var frame;
 
@@ -261,7 +267,7 @@
 
     function loadEmbed() {
       if (embedStarted) return;
-      var src = shell.getAttribute("data-src") || "";
+      var src = SOURCE;
       if (!src) {
         toast("رابط الفيديو غير صحيح.", "error");
         return;
@@ -437,8 +443,8 @@
   video.removeAttribute("crossorigin");
   video.setAttribute("playsinline", "");
   video.preload = "metadata";
-  if (video.getAttribute("src") !== (shell.getAttribute("data-src") || "")) {
-    video.src = shell.getAttribute("data-src") || "";
+  if (video.getAttribute("src") !== (SOURCE)) {
+    video.src = SOURCE;
   }
 
   video.addEventListener("loadedmetadata", function () {
@@ -626,4 +632,14 @@
   paintProgress();
   setRing(Number(shell.getAttribute("data-percent") || 0));
   startHeartbeat();
+  }
+
+  var lessonNo = Number(holder.getAttribute("data-lesson") || 0);
+  if ((holder.getAttribute("data-kind") || "none") === "none" || !lessonNo) { run(); return; }
+  fetch("/api/lesson/" + lessonNo + "/source", {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: { "X-Requested-With": "player" }
+  }).then(function (res) { return res.ok ? res.json() : { src: "" }; })
+    .then(function (data) { SOURCE = (data && data.src) || ""; run(); })
+    .catch(function () { run(); });
 })();

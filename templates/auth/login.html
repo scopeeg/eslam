@@ -18,153 +18,988 @@
     (function () {
       try {
         var saved = localStorage.getItem('ib-theme');
-        var dark = saved === 'dark';  /* الافتراضي فاتح دائمًا؛ الداكن فقط إذا اختاره المستخدم بنفسه */
+        var dark = saved === 'dark';
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       } catch (e) {}
     })();
   </script>
-  <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
-        as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
 
   <style>
-    .lg { --lg-g1:#04281c; --lg-g2:#0a5a3d; --lg-lime:#c7f464; --lg-gold:#f5c518;
-      min-height:100vh; min-height:100dvh; display:grid; grid-template-columns: minmax(440px, 42%) 1fr; background:var(--bg); }
-    /* ---------- art side (poster) ---------- */
-    .lg__art { position:relative; overflow:hidden; background:var(--lg-g1) url("{{ static_url('img/login-hero.jpg') }}") center 38%/cover no-repeat; order:2; }
-    .lg__art::before { content:""; position:absolute; inset:0;
-      background: linear-gradient(180deg, rgba(4,40,28,.55) 0%, rgba(4,40,28,0) 22%, rgba(4,40,28,0) 52%, rgba(4,32,22,.92) 100%); }
-    .lg__brand { position:absolute; top:26px; right:28px; display:flex; align-items:center; gap:12px; color:#fff; z-index:2; }
-    .lg__mark { width:46px; height:46px; border-radius:14px; display:grid; place-items:center; font-size:24px;
-      background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28); backdrop-filter:blur(10px); }
-    .lg__brand b { display:block; font-size:17px; font-weight:800; line-height:1.2; }
-    .lg__brand small { font-size:11.5px; opacity:.75; font-weight:500; }
-    .lg__panel { position:absolute; right:28px; left:28px; bottom:28px; z-index:2; color:#fff;
-      padding:18px 22px; border-radius:22px; background:rgba(5,38,26,.58); border:1px solid rgba(255,255,255,.16);
-      backdrop-filter:blur(16px) saturate(1.2); -webkit-backdrop-filter:blur(16px) saturate(1.2); }
-    .lg__panel h2 { font-size:clamp(20px,2.1vw,28px); font-weight:800; line-height:1.35; margin:0 0 6px; }
-    .lg__panel h2 em { font-style:normal; color:var(--lg-lime); }
-    .lg__panel p { display:none; margin:0 0 16px; font-size:13.5px; line-height:1.8; color:rgba(255,255,255,.82); max-width:56ch; }
-    .lg__stats { display:flex; flex-wrap:wrap; gap:8px; }
-    .lg__stat { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:99px; font-size:12.5px; font-weight:700;
-      background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); }
-    .lg__stat svg { color:var(--lg-lime); font-size:17px; }
+    :root {
+      --lg-g1: #04281c;
+      --lg-g2: #0a5a3d;
+      --lg-lime: #c7f464;
+      --lg-gold: #f5c518;
+      --lg-teal: #0d8a60;
+      --lg-emerald: #10b981;
+    }
 
-    /* ---------- form side ---------- */
-    .lg__side { order:1; display:flex; align-items:center; justify-content:center; padding:32px 40px; position:relative;
+    .lg {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(420px, 44%) 1fr;
+      background: var(--bg);
+      font-family: inherit;
+    }
+
+    /* ---------- Art side ---------- */
+    .lg__art {
+      position: relative;
+      overflow: hidden;
       background:
-        radial-gradient(520px 320px at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
-        radial-gradient(460px 300px at 0% 100%, color-mix(in srgb, var(--gold) 10%, transparent), transparent 70%),
-        var(--bg); }
-    .lg__card { width:100%; max-width:410px; }
-    .lg__badge { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:99px; font-size:12px; font-weight:700;
-      color:var(--accent-ink); background:var(--accent-soft); }
-    [data-theme="dark"] .lg__badge { color:var(--accent); background:color-mix(in srgb, var(--accent) 16%, transparent); }
-    .lg__card h1 { font-size:clamp(28px,3vw,36px); font-weight:900; margin:0 0 22px; letter-spacing:-.2px; }
-    .lg__lead { margin:0 0 22px; color:var(--muted); font-size:14px; line-height:1.7; }
-    .lg__alert { display:flex; gap:10px; align-items:flex-start; margin:0 0 16px; padding:12px 14px; border-radius:14px; font-size:12.5px; line-height:1.7;
-      background:var(--danger-soft); color:#8a2318; border:1px solid color-mix(in srgb, var(--danger) 25%, transparent); }
-    .lg__alert--ok { background:var(--accent-soft); color:var(--accent-ink); border-color:color-mix(in srgb, var(--accent) 25%, transparent); }
-    [data-theme="dark"] .lg__alert { background:color-mix(in srgb, var(--danger) 16%, transparent); color:#ffb4aa; }
-    [data-theme="dark"] .lg__alert--ok { background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
-    .lg__alert svg { font-size:18px; margin-top:2px; }
-    .lg__field { display:grid; gap:7px; margin-bottom:14px; }
-    .lg__field label { font-size:12.5px; font-weight:700; color:var(--ink-2); }
-    .lg__ctl { position:relative; }
-    .lg__ctl > svg { position:absolute; right:15px; top:50%; transform:translateY(-50%); color:var(--faint); font-size:18px; }
-    .lg__input { width:100%; height:52px; padding:0 46px 0 46px; border-radius:16px; font:inherit; font-size:15px; color:var(--ink);
-      background:var(--surface); border:1.5px solid var(--line-strong); transition:border-color .2s, box-shadow .2s; }
-    .lg__input::placeholder { color:var(--faint); }
-    .lg__input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
-    .lg__eye { position:absolute; left:6px; top:50%; transform:translateY(-50%); width:40px; height:40px; border-radius:12px; border:0; background:transparent;
-      color:var(--muted); cursor:pointer; display:grid; place-items:center; font-size:19px; }
-    .lg__eye:hover { background:var(--surface-2); color:var(--ink); }
-    .lg__eye:focus-visible { outline:2px solid var(--accent); }
-    .lg__hint { font-size:11.5px; color:var(--muted); }
-    .lg__submit { width:100%; height:54px; margin-top:6px; border:0; border-radius:16px; cursor:pointer; font:inherit; font-size:16px; font-weight:800;
-      display:flex; align-items:center; justify-content:center; gap:10px; color:#fff;
-      background:linear-gradient(135deg, #0d8a60, #075c40); box-shadow:0 14px 30px -14px rgba(7,92,64,.8), inset 0 1px 0 rgba(255,255,255,.18);
-      transition:transform .18s var(--ease), box-shadow .18s; }
-    [data-theme="dark"] .lg__submit { color:#04150c; background:linear-gradient(135deg,#5cf09a,#2fbf72); }
-    .lg__submit:hover { transform:translateY(-1px); box-shadow:0 18px 34px -14px rgba(7,92,64,.9), inset 0 1px 0 rgba(255,255,255,.18); }
-    .lg__submit:active { transform:translateY(0); }
-    .lg__submit:focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset:2px; }
-    .lg__submit svg { font-size:20px; }
+        radial-gradient(600px 400px at 80% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
+        radial-gradient(500px 350px at 120% 120%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%),
+        var(--lg-g1) url("{{ static_url('img/login-hero.jpg') }}") center 38%/cover no-repeat;
+      order: 2;
+      display: flex;
+      flex-direction: column;
+    }
 
-    .lg__invite { margin-top:18px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); overflow:hidden; }
-    .lg__invite summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; padding:13px 16px; font-size:13px; font-weight:700; color:var(--ink-2); }
-    .lg__invite summary::-webkit-details-marker { display:none; }
-    .lg__invite summary svg { font-size:17px; color:var(--accent); }
-    .lg__invite summary::after { content:""; margin-inline-start:auto; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted);
-      transform:rotate(45deg); transition:transform .2s; }
-    .lg__invite[open] summary::after { transform:rotate(-135deg); }
-    .lg__invite form { padding:0 16px 16px; display:grid; gap:10px; }
-    .lg__row { display:flex; gap:8px; }
-    .lg__row .lg__input { height:46px; padding:0 14px; border-radius:13px; font-size:14px; letter-spacing:1.5px; }
-    .lg__btn2 { flex:none; height:46px; padding:0 18px; border-radius:13px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink);
-      font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; }
-    .lg__btn2:hover { background:var(--accent-soft); border-color:var(--accent); }
-    .lg__links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:20px; font-size:13px; }
-    .lg__links a { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-weight:600; }
-    .lg__links a:first-child { color:var(--accent); font-weight:700; }
-    [data-theme="dark"] .lg__links a:first-child { color:var(--accent); }
-    .lg__links a:hover { color:var(--ink); }
-    .lg__secure { display:flex; align-items:center; gap:8px; justify-content:center; margin-top:22px; font-size:11.5px; color:var(--faint); }
-    .lg__secure svg { color:var(--accent); font-size:15px; }
+    .lg__art::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg,
+        rgba(4, 40, 28, 0.65) 0%,
+        rgba(4, 40, 28, 0.15) 35%,
+        rgba(4, 40, 28, 0.15) 65%,
+        rgba(4, 50, 34, 0.95) 100%);
+    }
 
+    .lg__brand {
+      position: absolute;
+      top: 28px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #fff;
+      z-index: 2;
+    }
 
-    /* ---------- QR scanner ---------- */
-    .lg__scanbtn { width:100%; height:46px; border-radius:13px; border:1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent); background:color-mix(in srgb, var(--accent) 7%, transparent);
-      color:var(--accent-ink); font:inherit; font-size:13.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:9px; }
-    [data-theme="dark"] .lg__scanbtn { color:var(--accent); }
-    .lg__scanbtn:hover { background:color-mix(in srgb, var(--accent) 14%, transparent); }
-    .lg__scanbtn svg { font-size:19px; }
-    .lg__or { display:flex; align-items:center; gap:10px; font-size:11.5px; color:var(--faint); }
-    .lg__or::before, .lg__or::after { content:""; flex:1; height:1px; background:var(--line-strong); }
-    .qr { position:fixed; inset:0; z-index:300; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(3,20,14,.78); backdrop-filter:blur(6px); }
-    .qr.is-open { display:flex; }
-    .qr__box { width:100%; max-width:440px; background:var(--surface); border-radius:26px; overflow:hidden; box-shadow:0 40px 90px -30px rgba(0,0,0,.6); border:1px solid var(--line); }
-    .qr__head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px 6px; }
-    .qr__head b { font-size:16px; font-weight:800; }
-    .qr__x { width:38px; height:38px; border-radius:12px; border:0; background:var(--surface-2); color:var(--ink); font-size:20px; cursor:pointer; display:grid; place-items:center; }
-    .qr__x:focus-visible, .qr__file:focus-visible { outline:2px solid var(--accent); }
-    .qr__sub { margin:0; padding:0 18px 12px; font-size:12.5px; color:var(--muted); line-height:1.7; }
-    .qr__view { position:relative; margin:0 14px; aspect-ratio:1/1; border-radius:20px; overflow:hidden; background:#04150e; }
-    .qr__view video { width:100%; height:100%; object-fit:cover; display:block; }
-    .qr__frame { position:absolute; inset:16%; pointer-events:none; border-radius:18px;
+    .lg__mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .lg__brand b {
+      display: block;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.2;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .lg__brand small {
+      font-size: 12px;
+      opacity: 0.8;
+      font-weight: 500;
+      color: var(--lg-lime);
+    }
+
+    .lg__panel {
+      position: absolute;
+      right: 28px;
+      left: 28px;
+      bottom: 28px;
+      z-index: 2;
+      color: #fff;
+      padding: 24px 28px;
+      border-radius: 24px;
+      background: rgba(5, 38, 26, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px) saturate(1.3);
+      -webkit-backdrop-filter: blur(20px) saturate(1.3);
+      box-shadow:
+        0 20px 50px -20px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .lg__panel h2 {
+      font-size: clamp(22px, 2.3vw, 30px);
+      font-weight: 800;
+      line-height: 1.35;
+      margin: 0 0 10px;
+    }
+
+    .lg__panel h2 em {
+      font-style: normal;
+      color: var(--lg-lime);
+      background: linear-gradient(135deg, var(--lg-lime), var(--lg-gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .lg__panel p {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: rgba(255, 255, 255, 0.85);
+      max-width: 58ch;
+    }
+
+    .lg__stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .lg__stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: all 0.2s ease;
+    }
+
+    .lg__stat:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .lg__stat svg {
+      color: var(--lg-lime);
+      font-size: 18px;
+    }
+
+    /* ---------- Form side ---------- */
+    .lg__side {
+      order: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 48px;
+      position: relative;
       background:
-        linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) top right/28px 4px no-repeat, linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) top right/4px 28px no-repeat,
-        linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) top left/28px 4px no-repeat, linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) top left/4px 28px no-repeat,
-        linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) bottom right/28px 4px no-repeat, linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) bottom right/4px 28px no-repeat,
-        linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) bottom left/28px 4px no-repeat, linear-gradient(var(--lg-lime,#c7f464),var(--lg-lime,#c7f464)) bottom left/4px 28px no-repeat; }
-    .qr__frame::after { content:""; position:absolute; left:6%; right:6%; top:0; height:2px; background:linear-gradient(90deg,transparent,#c7f464,transparent); animation:qr-scan 2.2s ease-in-out infinite; }
-    @keyframes qr-scan { 0%,100% { top:6%; } 50% { top:92%; } }
-    .qr__msg { margin:12px 18px 0; min-height:22px; font-size:13px; font-weight:600; text-align:center; color:var(--ink-2); }
-    .qr__msg.is-err { color:var(--danger); } .qr__msg.is-ok { color:var(--accent); }
-    .qr__foot { display:flex; gap:8px; padding:12px 14px 16px; }
-    .qr__file { flex:1; height:46px; border-radius:13px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink); font:inherit; font-size:13px; font-weight:700; cursor:pointer;
-      display:flex; align-items:center; justify-content:center; gap:8px; }
-    .qr__file:hover { background:var(--accent-soft); }
-    @media (prefers-reduced-motion: reduce) { .qr__frame::after { animation:none; top:50%; } }
+        radial-gradient(600px 350px at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 65%),
+        radial-gradient(500px 300px at 0% 100%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 65%),
+        var(--bg);
+    }
 
-    /* ---------- responsive ---------- */
-    @media (min-width: 1600px) { .lg__panel p { display:block; } }
-    @media (max-width: 1100px) { .lg { grid-template-columns: minmax(420px, 48%) 1fr; } }
+    .lg__card {
+      width: 100%;
+      max-width: 440px;
+      animation: lg-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes lg-fade-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lg__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 100px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      margin-bottom: 20px;
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    [data-theme="dark"] .lg__badge {
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .lg__card h1 {
+      font-size: clamp(30px, 3.2vw, 38px);
+      font-weight: 900;
+      margin: 0 0 8px;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--ink), var(--ink-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .lg__lead {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.75;
+    }
+
+    /* Alerts */
+    .lg__alert {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin: 0 0 20px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.7;
+      background: var(--danger-soft);
+      color: #8a2318;
+      border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+      animation: lg-slide-down 0.3s ease-out;
+    }
+
+    @keyframes lg-slide-down {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lg__alert--ok {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+
+    .lg__alert--info {
+      background: color-mix(in srgb, var(--gold) 14%, transparent);
+      color: #8a6d1a;
+      border-color: color-mix(in srgb, var(--gold) 30%, transparent);
+    }
+
+    [data-theme="dark"] .lg__alert {
+      background: color-mix(in srgb, var(--danger) 18%, transparent);
+      color: #ffb4aa;
+    }
+
+    [data-theme="dark"] .lg__alert--ok {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+    }
+
+    [data-theme="dark"] .lg__alert--info {
+      background: color-mix(in srgb, var(--gold) 16%, transparent);
+      color: #f5d74e;
+    }
+
+    .lg__alert svg {
+      font-size: 20px;
+      margin-top: 1px;
+      flex-shrink: 0;
+    }
+
+    /* Type selector tabs */
+    .lg__type-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 24px;
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 6px;
+      border: 1px solid var(--line);
+    }
+
+    .lg__type-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      white-space: nowrap;
+    }
+
+    .lg__type-btn::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 8px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .lg__type-btn:hover {
+      color: var(--ink);
+    }
+
+    .lg__type-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .lg__type-btn.is-active {
+      color: #fff;
+    }
+
+    .lg__type-btn.is-active::before {
+      opacity: 1;
+      background: linear-gradient(135deg, var(--lg-teal), var(--lg-emerald));
+      box-shadow: 0 4px 16px -4px rgba(13, 138, 96, 0.5);
+    }
+
+    .lg__type-btn svg {
+      font-size: 18px;
+      z-index: 1;
+    }
+
+    .lg__type-btn span {
+      z-index: 1;
+    }
+
+    /* Panes */
+    .lg__pane {
+      display: none;
+      animation: lg-fade-up 0.35s ease-out;
+    }
+
+    .lg__pane.is-active {
+      display: block;
+    }
+
+    /* Fields */
+    .lg__field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .lg__field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+
+    .lg__ctl {
+      position: relative;
+    }
+
+    .lg__ctl > svg {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--faint);
+      font-size: 20px;
+      pointer-events: none;
+      transition: color 0.2s;
+    }
+
+    .lg__input {
+      width: 100%;
+      height: 56px;
+      padding: 0 52px 0 52px;
+      border-radius: 16px;
+      font: inherit;
+      font-size: 16px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 2px solid var(--line-strong);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .lg__input::placeholder {
+      color: var(--faint);
+    }
+
+    .lg__input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent);
+      background: var(--surface);
+    }
+
+    .lg__input:focus + svg,
+    .lg__ctl:focus-within > svg {
+      color: var(--accent);
+    }
+
+    .lg__eye {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      transition: all 0.15s;
+    }
+
+    .lg__eye:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .lg__eye:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .lg__hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Submit button */
+    .lg__submit {
+      width: 100%;
+      height: 56px;
+      margin-top: 6px;
+      border: 0;
+      border-radius: 16px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--lg-teal), #075c40);
+      box-shadow:
+        0 16px 36px -16px rgba(7, 92, 64, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: transform 0.18s var(--ease), box-shadow 0.18s, filter 0.18s;
+    }
+
+    [data-theme="dark"] .lg__submit {
+      color: #04150c;
+      background: linear-gradient(135deg, #5cf09a, #2fbf72);
+    }
+
+    .lg__submit:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 22px 44px -18px rgba(7, 92, 64, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      filter: brightness(1.02);
+    }
+
+    .lg__submit:active {
+      transform: translateY(0);
+      box-shadow:
+        0 8px 20px -12px rgba(7, 92, 64, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .lg__submit:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      outline-offset: 2px;
+    }
+
+    .lg__submit svg {
+      font-size: 22px;
+    }
+
+    .lg__submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Card scan form */
+    .lg__cardscan {
+      text-align: center;
+      padding: 8px 4px 4px;
+    }
+
+    .lg__cardscan > b {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+
+    .lg__cardscan > p {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0 0 18px;
+      line-height: 1.6;
+    }
+
+    .lg__row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .lg__row .lg__input {
+      flex: 1;
+      height: 52px;
+      padding: 0 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .lg__btn2 {
+      flex: 0 0 auto;
+      height: 52px;
+      padding: 0 22px;
+      border-radius: 14px;
+      border: 2px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .lg__btn2:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .lg__btn2:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Or divider */
+    .lg__or {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--faint);
+      margin: 14px 0 18px;
+    }
+
+    .lg__or::before,
+    .lg__or::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line-strong);
+    }
+
+    /* Invite section */
+    .lg__invite {
+      margin-top: 22px;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .lg__invite summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-2);
+      transition: background 0.2s;
+    }
+
+    .lg__invite summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .lg__invite summary:hover {
+      background: var(--surface-2);
+    }
+
+    .lg__invite summary svg {
+      font-size: 19px;
+      color: var(--accent);
+    }
+
+    .lg__invite summary::after {
+      content: "";
+      margin-inline-start: auto;
+      width: 9px;
+      height: 9px;
+      border-right: 2.5px solid var(--muted);
+      border-bottom: 2.5px solid var(--muted);
+      transform: rotate(45deg);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .lg__invite[open] summary::after {
+      transform: rotate(-135deg);
+    }
+
+    .lg__invite form {
+      padding: 0 18px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .lg__invite .lg__row .lg__input {
+      letter-spacing: 2px;
+    }
+
+    .lg__invite .lg__or {
+      margin: 4px 0 10px;
+    }
+
+    /* Scan button */
+    .lg__scanbtn {
+      width: 100%;
+      height: 50px;
+      border-radius: 14px;
+      border: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      color: var(--accent-ink);
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+
+    [data-theme="dark"] .lg__scanbtn {
+      color: var(--accent);
+    }
+
+    .lg__scanbtn:hover {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border-style: solid;
+    }
+
+    .lg__scanbtn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .lg__scanbtn svg {
+      font-size: 20px;
+    }
+
+    /* Links */
+    .lg__links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 24px;
+      font-size: 13.5px;
+    }
+
+    .lg__links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .lg__links a:first-child {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .lg__links a:hover {
+      color: var(--ink);
+    }
+
+    /* Secure note */
+    .lg__secure {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      justify-content: center;
+      margin-top: 26px;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .lg__secure svg {
+      color: var(--accent);
+      font-size: 16px;
+    }
+
+    /* QR Modal */
+    .qr {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(3, 20, 14, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .qr.is-open {
+      display: flex;
+      animation: qr-fade-in 0.2s ease-out;
+    }
+
+    @keyframes qr-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .qr__box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow:
+        0 48px 120px -40px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      animation: qr-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes qr-slide-up {
+      from { opacity: 0; transform: translateY(24px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .qr__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px 8px;
+    }
+
+    .qr__head b {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .qr__x {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      border: 0;
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 22px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s;
+    }
+
+    .qr__x:hover {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+
+    .qr__x:focus-visible,
+    .qr__file:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .qr__sub {
+      margin: 0;
+      padding: 0 20px 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .qr__view {
+      position: relative;
+      margin: 0 16px;
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #04150e;
+    }
+
+    .qr__view video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .qr__frame {
+      position: absolute;
+      inset: 14%;
+      pointer-events: none;
+      border-radius: 20px;
+      background:
+        linear-gradient(var(--lg-lime), var(--lg-lime)) top right / 32px 4px no-repeat,
+        linear-gradient(var(--lg-lime), var(--lg-lime)) top right / 4px 32px no-repeat,
+        linear-gradient(var(--lg-lime), var(--lg-lime)) top left / 32px 4px no-repeat,
+        linear-gradient(var(--lg-lime), var(--lg-lime)) top left / 4px 32px no-repeat,
+        linear-gradient(var(--lg-lime), var(--lg-lime)) bottom right / 32px 4px no-repeat,
+        linear-gradient(var(--lg-lime), var(--lg-lime)) bottom right / 4px 32px no-repeat,
+        linear-gradient(var(--lg-lime), var(--lg-lime)) bottom left / 32px 4px no-repeat,
+        linear-gradient(var(--lg-lime), var(--lg-lime)) bottom left / 4px 32px no-repeat;
+    }
+
+    .qr__frame::after {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 0;
+      height: 3px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, transparent, var(--lg-lime), transparent);
+      animation: qr-scan 2.4s ease-in-out infinite;
+      box-shadow: 0 0 12px var(--lg-lime);
+    }
+
+    @keyframes qr-scan {
+      0%, 100% { top: 8%; opacity: 0.6; }
+      50% { top: 88%; opacity: 1; }
+    }
+
+    .qr__msg {
+      margin: 14px 20px 0;
+      min-height: 24px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--ink-2);
+      transition: color 0.2s;
+    }
+
+    .qr__msg.is-err { color: var(--danger); }
+    .qr__msg.is-ok { color: var(--accent); }
+
+    .qr__foot {
+      display: flex;
+      gap: 10px;
+      padding: 14px 16px 18px;
+    }
+
+    .qr__file {
+      flex: 1;
+      height: 50px;
+      border-radius: 14px;
+      border: 2px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: all 0.2s;
+    }
+
+    .qr__file:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* Responsive */
+    @media (min-width: 1600px) {
+      .lg__panel p { display: block; }
+    }
+
+    @media (max-width: 1100px) {
+      .lg { grid-template-columns: minmax(400px, 48%) 1fr; }
+    }
+
     @media (max-width: 860px) {
-      .lg { grid-template-columns:1fr; grid-template-rows:auto 1fr; }
-      .lg__art { order:0; height:min(62vw, 300px); min-height:210px; background-position:center 22%; }
-      .lg__art::before { background:linear-gradient(180deg, rgba(4,40,28,.5), rgba(4,40,28,0) 40%, rgba(4,32,22,.6) 100%); }
-      .lg__panel { display:none; }
-      .lg__brand { display:none; }
-      .lg__side { order:1; padding:0 20px 28px; align-items:flex-start; margin-top:-28px; position:relative; z-index:3; background:transparent; }
-      .lg__card { background:var(--surface); border:1px solid var(--line); border-radius:26px; padding:22px 20px; box-shadow:var(--shadow); }
-      .lg__card h1 { margin-top:0; font-size:26px; }
+      .lg {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .lg__art {
+        order: 0;
+        height: min(65vw, 320px);
+        min-height: 220px;
+        background-position: center 25%;
+      }
+      .lg__art::before {
+        background: linear-gradient(180deg,
+          rgba(4, 40, 28, 0.55) 0%,
+          rgba(4, 40, 28, 0) 45%,
+          rgba(4, 50, 34, 0.7) 100%);
+      }
+      .lg__panel { display: none; }
+      .lg__brand { display: none; }
+      .lg__side {
+        order: 1;
+        padding: 0 20px 32px;
+        align-items: flex-start;
+        margin-top: -28px;
+        position: relative;
+        z-index: 3;
+        background: transparent;
+      }
+      .lg__card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        padding: 26px 22px;
+        box-shadow: var(--shadow-lg);
+      }
+      .lg__card h1 { margin-top: 0; font-size: 28px; }
+      .lg__type-btn { padding: 14px 10px; font-size: 13.5px; }
     }
-    @media (max-height:720px) and (min-width:861px) {
-      .lg__side { padding:18px 32px; } .lg__lead { margin-bottom:14px; } .lg__input { height:48px; } .lg__submit { height:50px; } .lg__secure { display:none; }
+
+    @media (max-height: 720px) and (min-width: 861px) {
+      .lg__side { padding: 22px 36px; }
+      .lg__lead { margin-bottom: 18px; }
+      .lg__input { height: 52px; }
+      .lg__submit { height: 52px; }
+      .lg__secure { display: none; }
+      .lg__panel { bottom: 20px; padding: 18px 22px; }
     }
-    @media (prefers-reduced-motion: reduce) { .lg *, .lg *::before { transition:none !important; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lg *, .lg *::before, .lg *::after,
+      .qr *, .qr *::before, .qr *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .qr__frame::after { animation: none; top: 50%; }
+    }
+
+    /* RTL tweaks */
+    [dir="rtl"] .lg__ctl > svg { right: auto; left: 16px; }
+    [dir="rtl"] .lg__eye { left: auto; right: 8px; }
+    [dir="rtl"] .lg__input { padding: 0 52px 0 52px; }
+    [dir="rtl"] .lg__row .lg__input { padding: 0 16px; }
   </style>
+  <script src="{{ static_url('js/protection.js') }}"></script>
 </head>
 <body>
   <main class="lg">
@@ -186,10 +1021,12 @@
 
     <section class="lg__side">
       <div class="lg__card">
+        <span class="lg__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-check"/></svg> بيئة تعليمية آمنة</span>
         <h1>أهلًا بعودتك</h1>
+        <p class="lg__lead">اختر نوع حسابك، أدخل بياناتك، وابدأ رحلتك في علم الأحياء.</p>
 
         {% if pending %}
-        <div class="lg__alert" role="alert"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg><span>حسابك بانتظار موافقة المشرف. سيتم تفعيله بعد قبول طلبك.</span></div>
+        <div class="lg__alert lg__alert--info" role="alert"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg><span>حسابك بانتظار موافقة المشرف. سيتم تفعيله بعد قبول طلبك.</span></div>
         {% elif busy %}
         <div class="lg__alert" role="alert"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#alert-triangle"/></svg><span>هذا الحساب مفتوح الآن على جهاز آخر. سجّل الخروج من هناك أولًا، أو حاول بعد {{ idle_minutes }} دقيقة من آخر نشاط، أو تواصل مع المعلم.</span></div>
         {% elif disabled %}
@@ -197,7 +1034,7 @@
         {% elif card_failed %}
         <div class="lg__alert" role="alert"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#alert-triangle"/></svg><span>كود البطاقة غير صحيح أو البطاقة موقوفة. راجع الكود المكتوب على البطاقة أو تواصل مع المعلم.</span></div>
         {% elif type_mismatch %}
-        <div class="lg__alert" role="alert"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg><span>هذا الحساب مسجّل كـ «{{ 'طالب سنتر' if actual_type == 'center' else 'طالب أونلاين' }}». افتح تبويب «{{ 'طالب سنتر' if actual_type == 'center' else 'طالب أونلاين' }}» ثم أعد المحاولة. <a class="link" href="?type={{ actual_type }}{% if request.args.get('next') %}&next={{ request.args.get('next')|urlencode }}{% endif %}">التبديل الآن</a></span></div>
+        <div class="lg__alert lg__alert--info" role="alert"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg><span>هذا الحساب مسجّل كـ «{{ 'طالب سنتر' if actual_type == 'center' else 'طالب أونلاين' }}». اضغط التبويب المناسب أعلاه للمتابعة. <a class="link" href="?type={{ actual_type }}{% if request.args.get('next') %}&next={{ request.args.get('next')|urlencode }}{% endif %}">التبديل الآن</a></span></div>
         {% elif failed %}
         <div class="lg__alert" role="alert"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#alert-triangle"/></svg><span>رقم الهاتف أو كلمة السر غير صحيحة. حاول مرة أخرى.</span></div>
         {% endif %}
@@ -207,41 +1044,49 @@
           {% endif %}
         {% endfor %}
 
-        {% set active_type = login_type if login_type in ('center', 'online') else 'online' %}
-        <div class="lg__seg" role="tablist" aria-label="نوع الطالب">
-          <button class="lg__segbtn {{ 'is-active' if active_type == 'online' }}" type="button" role="tab"
-                  data-login-tab="online" aria-selected="{{ 'true' if active_type == 'online' else 'false' }}">
-            <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#world"/></svg> طالب أونلاين
+        <!-- Type Selector -->
+        <div class="lg__type-selector" role="tablist" aria-label="نوع الطالب">
+          <button class="lg__type-btn {% if login_type != 'center' %}is-active{% endif %}"
+                  type="button" role="tab" data-login-tab="online" aria-selected="{% if login_type != 'center' %}true{% else %}false{% endif %}"
+                  aria-controls="pane-online">
+            <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#world"/></svg>
+            <span>طالب أونلاين</span>
           </button>
-          <button class="lg__segbtn {{ 'is-active' if active_type == 'center' }}" type="button" role="tab"
-                  data-login-tab="center" aria-selected="{{ 'true' if active_type == 'center' else 'false' }}">
-            <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#school"/></svg> طالب سنتر
+          <button class="lg__type-btn {% if login_type == 'center' %}is-active{% endif %}"
+                  type="button" role="tab" data-login-tab="center" aria-selected="{% if login_type == 'center' %}true{% else %}false{% endif %}"
+                  aria-controls="pane-center">
+            <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#school"/></svg>
+            <span>طالب سنتر</span>
           </button>
         </div>
 
-        <div class="lg__pane" data-login-pane="online" {{ 'hidden' if active_type == 'center' }}>
+        <!-- Online Student Pane -->
+        <div class="lg__pane {% if login_type != 'center' %}is-active{% endif %}" id="pane-online" data-login-pane="online" role="tabpanel" aria-labelledby="online-tab">
           <form method="post" action="{{ url_for('login', next=request.args.get('next')) }}">
             <input type="hidden" name="login_type" value="online">
             <div class="lg__field">
               <label for="username">رقم هاتف الطالب</label>
               <div class="lg__ctl">
                 <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg>
-                <input class="lg__input" id="username" name="username" value="{{ username }}" autocomplete="username" dir="ltr" required placeholder="01012345678" style="text-align:right">
+                <input class="lg__input" id="username" name="username" value="{{ username }}" autocomplete="username" dir="ltr" required placeholder="01012345678" style="text-align:right" aria-describedby="username-hint">
               </div>
+              <span class="lg__hint" id="username-hint">الرقم المسجل عند إنشاء الحساب</span>
             </div>
             <div class="lg__field">
               <label for="password">كلمة السر</label>
               <div class="lg__ctl">
                 <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg>
-                <input class="lg__input" id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+                <input class="lg__input" id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" aria-describedby="password-hint">
                 <button class="lg__eye" type="button" data-toggle-password="#password" aria-label="إظهار كلمة السر"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg></button>
               </div>
+              <span class="lg__hint" id="password-hint">6 أحرف على الأقل</span>
             </div>
             <button class="lg__submit" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#login-2"/></svg> دخول المكتبة</button>
           </form>
         </div>
 
-        <div class="lg__pane" data-login-pane="center" {{ 'hidden' if active_type != 'center' }}>
+        <!-- Center Student Pane -->
+        <div class="lg__pane {% if login_type == 'center' %}is-active{% endif %}" id="pane-center" data-login-pane="center" role="tabpanel" aria-labelledby="center-tab" {% if login_type != 'center' %}hidden{% endif %}>
           <form method="post" action="{{ url_for('login', next=request.args.get('next')) }}">
             <input type="hidden" name="login_type" value="center">
             <div class="lg__cardscan">
@@ -249,7 +1094,7 @@
               <p>اكتب الكود المطبوع أسفل الباركود على بطاقتك، ثم اضغط «دخول بالبطاقة».</p>
               <div class="lg__row">
                 <input class="lg__input" id="card_code" name="card_code" value="{{ card_code or '' }}" dir="ltr"
-                       maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="كود البطاقة" aria-label="كود البطاقة">
+                       maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="كود البطاقة" aria-label="كود البطاقة (10 حروف وأرقام)">
                 <button class="lg__btn2" type="submit">دخول بالبطاقة</button>
               </div>
             </div>
@@ -273,6 +1118,7 @@
           </form>
         </div>
 
+        <!-- Invite Code / QR -->
         <details class="lg__invite">
           <summary><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#link"/></svg> لديك رابط أو كود أو QR لمشاهدة حلقة؟</summary>
           <form method="post" action="/invite" autocomplete="off">
@@ -281,7 +1127,7 @@
               <button class="lg__btn2" type="submit">فتح الدعوة</button>
             </div>
           </form>
-          <div style="padding:0 16px 16px;display:grid;gap:10px">
+          <div style="padding:0 18px 18px;display:grid;gap:10px">
             <div class="lg__or">أو</div>
             <button class="lg__scanbtn" type="button" id="qr-open"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#qrcode"/></svg> امسح رمز QR بالكاميرا</button>
           </div>
@@ -290,12 +1136,18 @@
         <div class="lg__links">
           <a href="/register"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-plus"/></svg> إنشاء حساب جديد</a>
         </div>
+
+        <div class="lg__secure">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield"/></svg>
+          <span>اتصال مشفر · جلسة واحدة لكل طالب · لا مشاركة بيانات</span>
+        </div>
       </div>
     </section>
   </main>
 
   <script>
     (function () {
+      // Password toggle
       document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var field = document.querySelector(btn.getAttribute('data-toggle-password'));
@@ -308,8 +1160,10 @@
         });
       });
 
+      // Type tabs
       var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-login-tab]'));
       var panes = Array.prototype.slice.call(document.querySelectorAll('[data-login-pane]'));
+
       function showTab(name) {
         tabs.forEach(function (tab) {
           var on = tab.getAttribute('data-login-tab') === name;
@@ -317,13 +1171,31 @@
           tab.setAttribute('aria-selected', on ? 'true' : 'false');
         });
         panes.forEach(function (pane) {
-          pane.hidden = pane.getAttribute('data-login-pane') !== name;
+          var isActive = pane.getAttribute('data-login-pane') === name;
+          pane.classList.toggle('is-active', isActive);
+          pane.hidden = !isActive;
         });
         var focusField = document.querySelector('[data-login-pane="' + name + '"] input:not([type="hidden"])');
-        if (focusField && window.innerWidth > 860) { try { focusField.focus({ preventScroll: true }); } catch (e) {} }
+        if (focusField && window.innerWidth > 860) {
+          try { focusField.focus({ preventScroll: true }); } catch (e) {}
+        }
       }
+
       tabs.forEach(function (tab) {
         tab.addEventListener('click', function () { showTab(tab.getAttribute('data-login-tab')); });
+      });
+
+      // Keyboard navigation for tabs
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            var dir = e.key === 'ArrowRight' ? 1 : -1;
+            var next = tabs[(i + dir + tabs.length) % tabs.length];
+            next.focus();
+            showTab(next.getAttribute('data-login-tab'));
+          }
+        });
       });
     })();
   </script>
@@ -344,7 +1216,6 @@
       </div>
     </div>
   </div>
-
 
   <script>
     (function () {
@@ -374,7 +1245,7 @@
           document.head.appendChild(el);
         });
       }
-      // jsQR: يُحمَّل فقط عند عدم دعم المتصفح لـ BarcodeDetector (مثل Safari).
+
       function ensureJsQR() {
         if (window.jsQR) return Promise.resolve();
         if (!jsqrPromise) {
@@ -394,7 +1265,6 @@
       }
 
       function decodeSource(src, w, h) {
-        // يعيد Promise بنص الرمز أو null
         if (detector) return detector.detect(src).then(function (r) { return r && r[0] ? r[0].rawValue : null; }).catch(function () { return null; });
         if (!window.jsQR) return Promise.resolve(null);
         canvas.width = w; canvas.height = h; ctx.drawImage(src, 0, 0, w, h);

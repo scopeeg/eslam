@@ -178,7 +178,13 @@
 
     function printSelected() {
       var selected = checks.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
-      if (!selected.length && !window.confirm('لم تحدد طلابًا. ستُطبع بطاقات كل الطلاب المطابقين للتصفية الحالية. هل تريد المتابعة؟')) return;
+      if (!selected.length) {
+        window.ibDialog.confirm('لم تحدد طلابًا. ستُطبع بطاقات كل الطلاب المطابقين للتصفية الحالية. هل تريد المتابعة؟', {title: 'طباعة كل البطاقات؟', okText: 'متابعة الطباعة'}).then(function (ok) { if (ok) doPrint(selected); });
+        return;
+      }
+      doPrint(selected);
+    }
+    function doPrint(selected) {
       var many = Math.max(1, Math.min(20, parseInt(copies && copies.value, 10) || 1));
       var url = '/admin/cards/print?copies=' + many;
       if (selected.length) url += '&ids=' + selected.join(',');
@@ -192,7 +198,7 @@
       btn.addEventListener('click', function (e) {
         if (!checks.some(function (box) { return box.checked; })) {
           e.preventDefault();
-          window.alert('اختر طالبًا واحدًا على الأقل من القائمة.');
+          window.ibDialog.alert('اختر طالبًا واحدًا على الأقل من القائمة.', {title: 'لم تختر أحدًا'});
         }
       });
     });

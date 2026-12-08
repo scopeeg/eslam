@@ -19,6 +19,7 @@
   <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
         as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+  {% if protect_admin %}<script src="{{ static_url('js/protection.js') }}"></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body class="admin-body">
@@ -68,6 +69,24 @@
         <span class="admin-nav__label">النظام</span>
         <a href="/admin/settings" class="{{ 'is-active' if path == '/admin/settings' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#settings"/></svg> الإعدادات</a>
       </nav>
+      <script data-sidebar>
+        (function () {
+          try {
+            var nav = document.querySelector('.admin-nav');
+            if (!nav) return;
+            var saved = parseInt(sessionStorage.getItem('ib-admin-nav-scroll') || '0', 10);
+            if (saved > 0) nav.scrollTop = saved;
+            var grades = nav.querySelector('.nav-grades');
+            if (grades && sessionStorage.getItem('ib-admin-nav-grades') === '1') grades.open = true;
+            var active = nav.querySelector('a.is-active');
+            if (active) {
+              var r = active.getBoundingClientRect(), n = nav.getBoundingClientRect();
+              if (r.top < n.top + 8) nav.scrollTop -= (n.top + 8 - r.top);
+              else if (r.bottom > n.bottom - 8) nav.scrollTop += (r.bottom - (n.bottom - 8));
+            }
+          } catch (e) {}
+        })();
+      </script>
 
       <div class="admin-side__foot">
         {% set me = real_admin or user %}
@@ -112,6 +131,7 @@
     {% endfor %}
   </div>
 
+  <script src="{{ static_url('js/dialog.js') }}" defer></script>
   <script src="{{ static_url('js/app.js') }}" defer></script>
   <script src="{{ static_url('js/admin.js') }}" defer></script>
   {% block scripts %}{% endblock %}

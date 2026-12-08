@@ -26,6 +26,7 @@
   <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
         as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+  <script src="{{ static_url('js/protection.js') }}"></script>
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -91,7 +92,7 @@
   </header>
 
   <main class="page">
-    <div class="wrap">
+    <div class="wrap" data-scroll-save="main">
       {% block content %}{% endblock %}
     </div>
   </main>
@@ -129,6 +130,7 @@
     {% endfor %}
   </div>
 
+  <script src="{{ static_url('js/dialog.js') }}" defer></script>
   <script src="{{ static_url('js/app.js') }}" defer></script>
   {% block scripts %}{% endblock %}
   {% include "_pwa.html" %}

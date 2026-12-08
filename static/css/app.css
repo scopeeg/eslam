@@ -1965,3 +1965,201 @@ html { -webkit-text-size-adjust: 100%; }
   .id-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* ==========================================================================
+   طبقة ضبط التخطيط — تمنع التداخل وتثبّت المقاسات (تُحمَّل آخرًا عمدًا)
+   ========================================================================== */
+
+/* أساس: لا تمدد أفقي ولا تكبير تلقائي للخط على iOS */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; width: 100%; overflow-x: hidden; }
+*, *::before, *::after { box-sizing: border-box; }
+body { max-width: 100%; }
+img, svg, video, canvas, iframe { max-width: 100%; }
+img, video { height: auto; }
+iframe { border: 0; }
+
+/* النصوص الطويلة تلتف ولا تدفع الصندوق خارج مكانه */
+h1, h2, h3, h4, h5, p, li, dd, label, small, b, strong { overflow-wrap: anywhere; }
+td, th { overflow-wrap: break-word; }
+input, select, textarea, button { max-width: 100%; }
+
+/* عناصر الشبكة والمرنة قد تتمدد بمحتواها: نسمح لها بالانكماش */
+.stack > *, .admin-grid > *, .hero > *, .landing-hero__in > *, .auth > *,
+.lesson-layout > *, .exam-grid > *, .exam-editor > *, .exam-admin-grid > *,
+.stat-strip > *, .kpi-grid > *, .metric-grid > *, .book-grid > *, .pdf-grid > *,
+.feature-grid > *, .landing-stats > *, .quick-grid > *, .stage-strip > *,
+.form-grid > *, .steps > *, .tf-pick > *, .pending-list > * { min-width: 0; }
+.row > .grow, .between > div, .page-head > div, .section-head > div,
+.modal__head > div, .toast > span { min-width: 0; }
+
+/* أزرار وأيقونات: مركز تام ولا انكماش */
+.icon-btn, .q-dot, .opt-row__remove, .opt-row__pick, .ring, .avatar,
+.brand__mark, .stat__icon, .shelf__icon, .exam-card__icon, .feature__icon,
+.metric__icon, .gate-icon, .empty__icon, .q-num, .q-builder__num, .mini-row__num,
+.unit-dot, .lesson-row__num, .review-item__mark, .q-option__key {
+  flex-shrink: 0; align-items: center; justify-content: center;
+}
+.q-dot, .opt-row__remove { display: inline-grid; place-items: center; padding: 0; line-height: 1; }
+.quick-action > :is(i, svg.ico):first-child { display: grid; place-items: center; flex-shrink: 0; }
+.btn { flex-shrink: 0; white-space: nowrap; }
+.btn :is(i, svg.ico) { flex-shrink: 0; }
+
+/* ارتفاع الشاشة الحقيقي على الجوال (شريط المتصفح يتحرك) */
+@supports (height: 100dvh) {
+  body, .auth, .auth__art, .auth__panel, .admin-shell { min-height: 100dvh; }
+  dialog.modal { max-height: 100dvh; }
+  .modal__card { max-height: calc(100dvh - 32px); }
+}
+.modal__card { max-height: calc(100vh - 32px); overscroll-behavior: contain; }
+
+/* الجداول تتمرر داخل صندوقها فقط */
+.table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.data-table { width: 100%; }
+.data-table :is(th, td) { vertical-align: middle; }
+
+/* بطاقات الأفقية لا تتجاوز عرض الشاشة */
+.continue-card { max-width: calc(100vw - 40px); }
+.book { flex-shrink: 0; }
+
+/* ترتيب الطبقات: شريط علوي < قائمة جانبية < بحث < إشعارات < مشغّل ملء الشاشة */
+.topbar, .admin-top { z-index: 40; }
+.bottom-nav { z-index: 60; }
+.search-overlay { z-index: 100; }
+.toast-stack { z-index: 200; }
+
+@media (max-width: 900px) {
+  /* لا يطفو الإشعار فوق التنقل السفلي أو يخفيه */
+  .toast-stack {
+    left: 12px; right: 12px; max-width: none;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .toast { width: 100%; }
+  .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 680px) {
+  /* مساحة تحت المحتوى كي لا يختفي آخره خلف الشريط السفلي */
+  .admin-content { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .page-head > * { max-width: 100%; }
+  .page-head .btn, .section-head .btn { max-width: 100%; }
+  .modal__foot { flex-wrap: wrap; }
+  .modal__foot .btn { flex: 1 1 140px; justify-content: center; }
+  .hstack > .btn { flex: 1 1 auto; justify-content: center; }
+  .data-table:not(.data-table--fixed) { min-width: 560px; }
+}
+
+@media (max-width: 380px) {
+  .wrap { width: calc(100% - 20px); }
+  .book { width: 140px; }
+  .continue-card { max-width: calc(100vw - 32px); }
+  .brand__name { font-size: 14px; }
+}
+
+/* الاتجاه الأفقي على الجوال: لا يكبر الغلاف عن الشاشة */
+@media (max-height: 480px) and (orientation: landscape) {
+  .auth__art { min-height: auto; }
+  .landing-hero { padding-top: 90px; padding-bottom: 50px; }
+}
+
+.duration-status { margin-top: 6px; line-height: 1.6; color: var(--muted); }
+.duration-status.is-ok { color: var(--accent); }
+.duration-status.is-err { color: var(--danger); }
+
+
+/* ==========================================================================
+   القائمة الجانبية للأدمن — ثابتة ومميزة
+   ========================================================================== */
+.admin-side {
+  position: fixed; top: 0; bottom: 0; right: 0; height: 100vh; overflow: hidden;
+  background:
+    radial-gradient(120% 55% at 100% 0%, rgba(52, 211, 153, 0.20), transparent 62%),
+    radial-gradient(90% 40% at 0% 100%, rgba(199, 244, 100, 0.07), transparent 60%),
+    linear-gradient(180deg, #06170f 0%, #08241a 52%, #051109 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: -24px 0 50px -34px rgba(0, 0, 0, 0.7);
+}
+@supports (height: 100dvh) { .admin-side { height: 100dvh; } }
+[data-theme="dark"] .admin-side {
+  background:
+    radial-gradient(120% 55% at 100% 0%, rgba(74, 222, 128, 0.14), transparent 62%),
+    linear-gradient(180deg, #040c07 0%, #061a11 52%, #030905 100%);
+}
+.admin-side .brand { position: relative; }
+.admin-side .brand::after {
+  content: ""; position: absolute; inset-inline: 8px; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(199, 244, 100, 0.55), transparent);
+}
+.admin-side .brand__mark { box-shadow: 0 8px 22px -8px rgba(52, 211, 153, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+
+/* القائمة نفسها: تمرير داخلي فقط، ولا ينتقل التمرير للصفحة */
+.admin-nav { overscroll-behavior: contain; scroll-behavior: auto; padding-inline-end: 2px; }
+
+.admin-nav__label { display: flex; align-items: center; gap: 10px; color: rgba(255, 255, 255, 0.38); }
+.admin-nav__label::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.07); }
+
+.admin-nav a, .nav-grades summary {
+  position: relative; border: 1px solid transparent;
+  transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.18s;
+}
+.admin-nav a:hover, .nav-grades summary:hover { background: rgba(255, 255, 255, 0.07); color: #fff; transform: translateX(-2px); }
+
+/* الأيقونة داخل مربع صغير موحّد */
+.admin-nav a > svg.ico:first-child, .nav-grades summary > svg.ico:first-child {
+  width: 32px; height: 32px; padding: 7px; border-radius: 10px; flex-shrink: 0; font-size: 1em;
+  background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.75);
+  transition: background 0.18s, color 0.18s;
+}
+.admin-nav a:hover > svg.ico:first-child, .nav-grades summary:hover > svg.ico:first-child { background: rgba(255, 255, 255, 0.11); color: #fff; }
+
+/* الصفحة الحالية: شريط جانبي ولون مميز */
+.admin-nav a.is-active {
+  background: linear-gradient(270deg, rgba(52, 211, 153, 0.22), rgba(52, 211, 153, 0.07));
+  border-color: rgba(52, 211, 153, 0.22); color: #d6ff7e; font-weight: 600; transform: none;
+}
+.admin-nav a.is-active::before {
+  content: ""; position: absolute; inset-block: 9px; inset-inline-start: -17px; width: 4px;
+  border-radius: 99px; background: #c7f464; box-shadow: 0 0 14px rgba(199, 244, 100, 0.8);
+}
+.admin-nav a.is-active > svg.ico:first-child { background: rgba(199, 244, 100, 0.18); color: #c7f464; }
+.nav-grades__list a.is-active::before { inset-inline-start: -11px; }
+
+/* بطاقة المستخدم أسفل القائمة */
+.admin-side__foot { position: relative; padding-top: 14px; }
+.admin-user { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.09); backdrop-filter: blur(6px); }
+
+@media (max-width: 1024px) {
+  .admin-side { box-shadow: none; }
+  .admin-side.is-open { box-shadow: -30px 0 70px -20px rgba(0, 0, 0, 0.65); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-nav a, .nav-grades summary { transition: none; }
+  .admin-nav a:hover, .nav-grades summary:hover { transform: none; }
+}
+
+/* صورة غلاف الفيديو (تُضبط من الإعدادات) */
+.player-cover.has-image { background: #04100a var(--cover-img) center / cover no-repeat; }
+.player-cover.has-image::before { background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0) 55%); background-size: auto; }
+.player-cover.has-image .player-cover__text { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+
+/* قائمة السرعة: النص كان أبيض على خلفية بيضاء */
+.pc-select { color-scheme: dark; }
+.pc-select option { background: #0b2a1f; color: #ffffff; }
+.pc-select option:checked { background: #136a4d; color: #ffffff; }
+
+/* ── نافذة التأكيد والتنبيه (dialog.js) ────────────────── */
+.ib-dialog { margin: auto; }
+.ib-dialog[open] .ib-dialog__card { animation: ibd-in 0.22s var(--ease); }
+.ib-dialog.is-closing .ib-dialog__card { opacity: 0; transform: scale(0.96); transition: 0.12s; }
+.ib-dialog.is-closing::backdrop { opacity: 0; transition: 0.12s; }
+.ib-dialog__card { width: min(420px, calc(100vw - 32px)); text-align: center; padding: 30px 26px 22px; }
+.ib-dialog__icon { width: 62px; height: 62px; border-radius: 18px; margin: 0 auto 18px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #0e9f6e, #065f46); box-shadow: 0 16px 30px -16px rgba(6, 95, 70, 0.8); }
+.ib-dialog__icon :is(i, svg.ico) { font-size: 28px; }
+.ib-dialog[data-tone="danger"] .ib-dialog__icon { background: linear-gradient(145deg, #ef5a4a, #b3261e); box-shadow: 0 16px 30px -16px rgba(179, 38, 30, 0.8); }
+.ib-dialog[data-tone="warn"] .ib-dialog__icon { background: linear-gradient(145deg, #f0b429, #b7791f); box-shadow: 0 16px 30px -16px rgba(183, 121, 31, 0.8); }
+.ib-dialog h2 { font-size: 19px; font-weight: 700; }
+.ib-dialog p { margin-top: 10px; font-size: 13.5px; line-height: 1.9; color: var(--muted); white-space: pre-line; }
+.ib-dialog__foot { justify-content: center; margin-top: 24px; }
+.ib-dialog__foot .btn { min-width: 112px; justify-content: center; }
+.btn--danger-solid { background: var(--danger); color: #fff; }
+.btn--danger-solid:hover { filter: brightness(0.92); }
+[data-theme="dark"] .btn--danger-solid { background: #d64536; color: #fff; }
+@keyframes ibd-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }

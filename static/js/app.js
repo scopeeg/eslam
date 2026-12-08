@@ -374,12 +374,7 @@
     initStudents(root);
     initResults(root);
 
-    /* تأكيد الحذف */
-    $$("form[data-confirm]", root).forEach(function (form) {
-      form.addEventListener("submit", function (e) {
-        if (!window.confirm(form.getAttribute("data-confirm"))) e.preventDefault();
-      });
-    });
+    /* تأكيد الحذف: تتولاه static/js/dialog.js */
 
     /* ── عرض الرفوف / الشبكة ─────────────────────────────── */
     var shelves = $("[data-shelves]", root);
