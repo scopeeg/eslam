@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f2ec">
+  <title>{% block title %}لوحة التحكم{% endblock %} · إسلام في الأحياء</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e7c5a'/%3E%3Cpath d='M22 12c12 8 12 32 0 40M42 12c-12 8-12 32 0 40M25 24h14M25 40h14' fill='none' stroke='%23d9ffe9' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>window.IB_STATIC_VERSION = {{ static_version|tojson }};</script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ib-theme');
+        var dark = saved === 'dark';  /* الافتراضي فاتح دائمًا؛ الداكن فقط إذا اختاره المستخدم بنفسه */
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
+        as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="admin-body">
+  {% if previewing %}
+  <div class="preview-bar">
+    <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg> معاينة حساب <b>{{ user.name }}</b> — عد إلى لوحة التحكم في أي وقت.</span>
+    <form method="post" action="/preview/exit">
+      <button class="btn btn--soft btn--sm" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-left"/></svg> العودة للوحة التحكم</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="admin-shell">
+    <aside class="admin-side" data-admin-side>
+      <a class="brand" href="/admin">
+        <span class="brand__mark"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#dna-2"/></svg></span>
+        <span class="brand__text">
+          <span class="brand__name">إسلام في الأحياء</span>
+          <span class="brand__sub">لوحة تحكم المعلم</span>
+        </span>
+      </a>
+
+      <nav class="admin-nav">
+        <span class="admin-nav__label">الرئيسية</span>
+        <a href="/admin" class="{{ 'is-active' if path == '/admin' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#layout-dashboard"/></svg> نظرة عامة</a>
+        <a href="/admin/reports" class="{{ 'is-active' if path.startswith('/admin/reports') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chart-histogram"/></svg> التقارير</a>
+
+        <span class="admin-nav__label">المحتوى</span>
+        <a href="/admin/content" class="{{ 'is-active' if path == '/admin/content' and not nav_stage }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#books"/></svg> الدروس والوحدات</a>
+        <details class="nav-grades" {{ 'open' if nav_stage }}>
+          <summary><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#school"/></svg> الصف <svg class="ico nav-grades__arrow" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-down"/></svg></summary>
+          <div class="nav-grades__list">
+            {% for item in nav_stages %}
+            <a href="/admin/content?stage={{ item.id }}" class="{{ 'is-active' if nav_stage == item.id }}" {% if nav_stage == item.id %}aria-current="page"{% endif %}>{{ item.name }}</a>
+            {% endfor %}
+            <a href="/admin/content">كل الصفوف</a>
+          </div>
+        </details>
+        <a href="/admin/files" class="{{ 'is-active' if path == '/admin/files' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg> ملفات PDF</a>
+
+        <span class="admin-nav__label">المتابعة</span>
+        <a href="/admin/attempts" class="{{ 'is-active' if path.startswith('/admin/attempt') or path.startswith('/admin/exams') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg> الاختبارات</a>
+        <a href="/admin/students" class="{{ 'is-active' if path.startswith('/admin/students') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#users"/></svg> الطلاب</a>
+        <a href="/admin/cards" class="{{ 'is-active' if path.startswith('/admin/cards') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#certificate"/></svg> بطاقات الطلاب</a>
+        <a href="/admin/invites" class="{{ 'is-active' if path.startswith('/admin/invites') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#link"/></svg> روابط الدعوة</a>
+
+        <span class="admin-nav__label">النظام</span>
+        <a href="/admin/settings" class="{{ 'is-active' if path == '/admin/settings' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#settings"/></svg> الإعدادات</a>
+      </nav>
+
+      <div class="admin-side__foot">
+        {% set me = real_admin or user %}
+        <div class="admin-user">
+          <span class="avatar" data-p="{{ me.avatar or 'emerald' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg></span>
+          <div class="admin-user__info">
+            <b title="{{ me.name }}">{{ me.name }}</b>
+            <span>حساب المعلم</span>
+          </div>
+          <a class="admin-user__logout" href="/logout" data-no-spa title="تسجيل الخروج" aria-label="تسجيل الخروج"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#logout"/></svg></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-top">
+        <button class="icon-btn admin-side__toggle" type="button" data-admin-side-toggle aria-label="القائمة"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#menu-2"/></svg></button>
+        <div class="admin-top__title">
+          <h1 data-page-title>{% block page_title %}لوحة التحكم{% endblock %}</h1>
+        </div>
+        <div class="admin-top__actions">
+          <div class="admin-top__page" data-page-actions>{% block page_actions %}{% endblock %}</div>
+          <a class="icon-btn" href="/" title="زيارة الموقع" aria-label="زيارة الموقع"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#external-link"/></svg></a>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="الوضع الليلي"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#moon"/></svg></button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div class="admin-overlay" data-admin-overlay></div>
+
+  <div class="toast-stack" data-toasts>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="toast toast--{{ category }}" data-toast>
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'circle-check' if category == 'success' else 'alert-triangle' if category == 'error' else 'info-circle' }}"/></svg>
+        <span>{{ message }}</span>
+      </div>
+    {% endfor %}
+  </div>
+
+  <script src="{{ static_url('js/app.js') }}" defer></script>
+  <script src="{{ static_url('js/admin.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+  {% include "_pwa.html" %}
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>طباعة بطاقات الطلاب</title>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+</head>
+<body style="background:#e9e8e1">
+  <div class="no-print" style="padding:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff;border-bottom:1px solid #ddd">
+    <div>
+      <b>{{ cards|length }} بطاقة للطباعة</b>
+      <span class="muted" style="font-size:12px;display:block">اطبع على ورق أبيض ثم اقصص على الخطوط المتقطعة. كل بطاقة تحتوي اسم الطالب والصف وكود الدخول أسفل الباركود.</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="btn btn--ghost btn--sm" href="/admin/cards">رجوع</a>
+      <button class="btn btn--primary btn--sm" onclick="window.print()">طباعة</button>
+    </div>
+  </div>
+
+  <div class="cards-print-sheet">
+    {% for c in cards %}
+    <article class="id-card {{ 'id-card--online' if c.student_type != 'center' else '' }}">
+      <div class="id-card__stripe"></div>
+
+      <header class="id-card__head">
+        <span class="id-card__mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3c4 3 4 15 0 18M17 3c-4 3-4 15 0 18M8.5 8h7M8.5 16h7"/></svg></span>
+        <span class="id-card__brand">
+          <b>إسلام في الأحياء</b>
+          <small>ISLAM IN BIOLOGY</small>
+        </span>
+        <span class="id-card__type">{{ c.type_label }}</span>
+      </header>
+
+      <div class="id-card__main">
+        <span class="id-card__caption">اسم الطالب</span>
+        <h2 class="id-card__name">{{ c.name }}</h2>
+        <span class="id-card__stage">{{ c.stage_name or 'بدون مرحلة' }}</span>
+      </div>
+
+      <div class="id-card__foot">
+        <div class="id-card__bar">{{ c.barcode_svg|safe }}</div>
+        <div class="id-card__code">{{ c.card_code }}</div>
+        <div class="id-card__hint">بطاقة دخول شخصية · اكتب الكود الظاهر أسفل الباركود في شاشة الدخول</div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% include "_pwa.html" %}
+</body>
+</html>

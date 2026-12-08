@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pdf_card, empty_state %}
+{% block title %}الملفات{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="tag tag--accent"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg> {{ stage.name }}</span>
+    <h1 class="page-title" style="margin-top:10px">ملفات ومذكرات</h1>
+    <p class="page-sub">ملخصات وأوراق عمل وبنوك أسئلة جاهزة للقراءة والتحميل — كل ما تحتاجه بجانب الفيديوهات.</p>
+  </div>
+  <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#files"/></svg> {{ items|length }} ملفات متاحة</span>
+</div>
+
+<div class="filter-bar">
+  <div class="input-group">
+    <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#search"/></svg>
+    <input class="input" type="search" placeholder="ابحث عن مذكرة أو ورقة عمل…" data-pdf-search>
+  </div>
+  <div class="hstack">
+    <button class="chip is-active" data-pdf-filter="all" type="button">الكل</button>
+    <button class="chip" data-pdf-filter="dl" type="button"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg> قابل للتحميل</button>
+  </div>
+</div>
+
+<div class="pdf-grid" data-pdf-grid>
+  {% for item in items %}
+  <div data-pdf-card data-title="{{ item.title }} {{ item.description }} {{ item.unit_title }}" data-dl="{{ 1 if item.allow_download else 0 }}">
+    {{ pdf_card(item) }}
+  </div>
+  {% endfor %}
+</div>
+
+<div data-pdf-empty {% if items %}hidden{% endif %}>
+  {{ empty_state('file-search', 'لا توجد ملفات مطابقة', 'جرّب كلمة بحث أخرى أو أزل الفلاتر لعرض كل الملفات.', '/pdfs', 'عرض كل الملفات') }}
+</div>
+{% endblock %}

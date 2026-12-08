@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>طباعة روابط الدعوة</title>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+</head>
+<body style="background:#f3f2ec">
+  <div class="no-print" style="padding:16px;display:flex;gap:10px;align-items:center;justify-content:space-between">
+    <span>{{ items|length }} دعوة للطباعة (غير المستخدمة فقط).</span>
+    <button class="btn btn--primary btn--sm" onclick="window.print()">طباعة</button>
+  </div>
+  <div class="invite-sheet">
+    {% for i in items %}
+    <div class="invite-ticket">
+      <img src="/admin/invites/{{ i.id }}/qr.svg" alt="QR">
+      <h4>{{ i.lesson_title }}</h4>
+      <small>{{ i.unit_title }}</small>
+      <span class="invite-code">{{ i.code }}</span>
+      <small style="direction:ltr;margin-top:6px">{{ i.url }}</small>
+      <small>يعمل مرة واحدة فقط</small>
+    </div>
+    {% endfor %}
+  </div>
+  {% include "_pwa.html" %}
+</body>
+</html>

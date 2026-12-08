@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import book, cover, continue_card, stat %}
+{% block title %}مكتبتي{% endblock %}
+
+{% block content %}
+{% set first_lesson = lessons[0] if lessons else none %}
+{% set active = continue_items[0] if continue_items else first_lesson %}
+<section class="hero">
+  <div class="hero__copy">
+    <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#sparkles"/></svg> مكتبتك الشخصية · {{ stage.name }}</span>
+    <h1>أهلًا {{ user.name.split()[0] }}،<br><span>جاهز تكتشف الحياة؟</span></h1>
+    <p>كل درس في مكتبتك رحلة قصيرة داخل الخلية والجين والمناعة. أكمل من حيث توقفت، أو ابدأ فصلًا جديدًا الآن.</p>
+    <div class="hero__actions">
+      {% if active %}
+      <a class="btn btn--primary btn--lg" href="/lesson/{{ active.id }}">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg> <span class="btn__label">{{ 'أكمل من حيث توقفت' if continue_items else 'ابدأ أول درس' }}</span>
+      </a>
+      {% endif %}
+      <a class="btn btn--soft btn--lg" href="/exams"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg> <span class="btn__label">اختبر فهمك</span></a>
+    </div>
+    <div class="hero__meta" role="list">
+      <div><b>{{ stats.completed }}</b><span>درس مكتمل</span></div>
+      <div><b>{{ stats.minutes }}</b><span>دقيقة مشاهدة</span></div>
+      <div><b>{{ stats.streak }}</b><span>يوم متواصل</span></div>
+    </div>
+  </div>
+  <div class="hero__art">
+    {% for item in lessons[:3] %}
+      {{ cover(item, 'float-book') }}
+    {% endfor %}
+  </div>
+</section>
+
+<div class="stat-strip">
+  {{ stat('دقائق هذا الأسبوع', (week_seconds // 60), 'clock', '', false) }}
+  {{ stat('دروس مكتملة', stats.completed, 'circle-check', 'stat__icon--gold', false) }}
+  {{ stat('متوسط الاختبارات', stats.avg ~ '%', 'chart-line', 'stat__icon--violet', false) }}
+  <div class="stat">
+    <span class="stat__icon stat__icon--rose"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#flame"/></svg></span>
+    <div>
+      <b>{{ stats.streak }} يوم</b>
+      <span>سلسلة التعلّم المتواصلة</span>
+    </div>
+  </div>
+</div>
+
+{% if continue_items %}
+<section class="shelf">
+  <div class="shelf__head">
+    <div class="shelf__title">
+      <span class="shelf__icon" style="background:linear-gradient(145deg,#0e9f6e,#065f46)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#history"/></svg></span>
+      <div>
+        <h3>أكمل من حيث توقفت</h3>
+        <p>دروس بدأتها ولم تكتمل بعد</p>
+      </div>
+    </div>
+    <span class="shelf__count">{{ continue_items|length }} دروس</span>
+  </div>
+  <div class="rail">
+    {% for item in continue_items %}{{ continue_card(item) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="between" style="margin-top:36px;gap:14px;flex-wrap:wrap">
+  <div>
+    <h2 class="section-title"><svg class="ico" style="color:var(--accent)" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#books"/></svg> مكتبة {{ stage.name }}</h2>
+    <p class="small muted" style="margin-top:4px">{{ shelves|length }} وحدات · {{ lessons|length }} درسًا مصوّرًا</p>
+  </div>
+  <div class="row" style="gap:10px;flex-wrap:wrap">
+    <div class="hstack" data-unit-filters>
+      <button class="chip is-active" data-unit-filter="all" type="button"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#layout-grid"/></svg> كل الوحدات</button>
+      {% for shelf in shelves %}
+      <button class="chip" data-unit-filter="{{ shelf.id }}" type="button">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ shelf.icon }}"/></svg> {{ shelf.title.split('·')[1] if '·' in shelf.title else shelf.title }}
+      </button>
+      {% endfor %}
+    </div>
+    <div class="view-toggle" data-view-toggle>
+      <button class="is-active" data-view="shelf" type="button" aria-label="رفوف"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#list"/></svg></button>
+      <button data-view="grid" type="button" aria-label="شبكة"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#layout-grid"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="shelves" data-shelves>
+  {% for shelf in shelves %}
+  <section class="shelf" data-unit="{{ shelf.id }}">
+    <div class="shelf__head">
+      <div class="shelf__title">
+        <span class="shelf__icon" style="background:linear-gradient(145deg,{{ shelf.color1 }},{{ shelf.color2 }})">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ shelf.icon }}"/></svg>
+        </span>
+        <div>
+          <h3>{{ shelf.title }}</h3>
+          <p>{{ shelf.subtitle }}</p>
+        </div>
+      </div>
+      <span class="shelf__count">{{ shelf.lessons|length }} دروس</span>
+    </div>
+    <div class="rail">
+      {% for item in shelf.lessons %}{{ book(item) }}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if not shelves %}
+    <div class="empty">
+      <div class="empty__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#books"/></svg></div>
+      <h3>مكتبتك قيد التجهيز</h3>
+      <p>سيظهر المحتوى هنا بمجرد أن يضيفه الأستاذ إسلام.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

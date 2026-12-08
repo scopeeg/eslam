@@ -1,0 +1,111 @@
+{% macro cover(lesson, extra='') -%}
+<div class="book__cover {{ extra }}" style="--c1:{{ lesson.color1 }};--c2:{{ lesson.color2 }}">
+  <span class="book__brand"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#dna-2"/></svg> إسلام في الأحياء</span>
+  {% if lesson.progress is defined and lesson.progress >= 100 %}
+    <span class="book__done"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg></span>
+  {% elif lesson.progress is defined and lesson.progress > 0 %}
+    <span class="book__ring" style="--p:{{ lesson.progress }}"><span>{{ lesson.progress }}</span></span>
+  {% endif %}
+  <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ lesson.unit_icon or lesson.icon or 'book' }} book__art"/></svg>
+  <span class="book__kicker">{{ lesson.unit_title }}</span>
+  <strong class="book__title">{{ lesson.title }}</strong>
+  <span class="book__foot"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg> {{ lesson.duration|dur }}</span>
+  <span class="book__glow"></span>
+</div>
+{%- endmacro %}
+
+{% macro book(lesson) -%}
+<a class="book" href="/lesson/{{ lesson.id }}" aria-label="{{ lesson.title }}">
+  {{ cover(lesson) }}
+  <div class="book__meta">
+    <h4>{{ lesson.title }}</h4>
+    <p><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ lesson.unit_icon or 'book' }}"/></svg> {{ lesson.unit_title }} · {{ lesson.duration|dur }}</p>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro continue_card(lesson) -%}
+<a class="continue-card" href="/lesson/{{ lesson.id }}">
+  <div class="continue-card__cover" style="--c1:{{ lesson.color1 }};--c2:{{ lesson.color2 }}">
+    <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ lesson.unit_icon or 'book' }}"/></svg>
+    <b>{{ lesson.title }}</b>
+  </div>
+  <div class="continue-card__body">
+    <span class="tiny muted">{{ lesson.unit_title }}</span>
+    <h4>{{ lesson.title }}</h4>
+    <span class="meta">{{ lesson.duration|dur }} · اكتمل {{ lesson.progress }}%</span>
+    <div class="continue-card__bar"><span style="width:{{ lesson.progress }}%"></span></div>
+  </div>
+  <span class="continue-card__play"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg></span>
+</a>
+{%- endmacro %}
+
+{% macro avatar(person, size='') -%}
+<span class="avatar {{ size }}" data-p="{{ person.avatar or 'emerald' }}">{{ person.name|initial }}</span>
+{%- endmacro %}
+
+{% macro pdf_card(item) -%}
+<div class="pdf-card">
+  <div class="pdf-card__cover" style="--c1:{{ item.color1 or '#34D399' }};--c2:{{ item.color2 or '#065F46' }}">
+    <span class="pdf-badge">PDF</span>
+    <svg class="ico big" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg>
+    <span>{{ item.unit_title or 'مذكرة الأحياء' }}</span>
+  </div>
+  <div class="pdf-card__body">
+    <h4>{{ item.title }}</h4>
+    <p>{{ item.description or 'ملف PDF جاهز للقراءة داخل المكتبة.' }}</p>
+    <div class="pdf-card__meta">
+      {% if item.drive_url %}
+      <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#link"/></svg> Google Drive</span>
+      {% else %}
+      <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file"/></svg> {{ '%.1f'|format((item.size_kb or 0) / 1024) }} ميجا</span>
+      {% endif %}
+      <span>·</span>
+      <span>{{ 'عرض وتحميل' if item.allow_download else 'عرض فقط' }}</span>
+    </div>
+    <div class="pdf-card__actions">
+      <a class="btn btn--soft btn--sm" href="/pdf/{{ item.id }}" target="_blank" rel="noopener">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg> عرض
+      </a>
+      {% if item.allow_download %}
+      <a class="btn btn--primary btn--sm" href="/pdf/{{ item.id }}?dl=1">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg> تحميل
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro stat(label, value, icon, tone='', raw=False) -%}
+<div class="stat">
+  <span class="stat__icon {{ tone }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ icon }}"/></svg></span>
+  <div>
+    {% if raw %}{{ value }}{% else %}<b>{{ value }}</b>{% endif %}
+    <span>{{ label }}</span>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro empty_state(icon, title, text, action_url='', action_label='') -%}
+<div class="empty">
+  <div class="empty__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ icon }}"/></svg></div>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if action_url %}<a class="btn btn--soft btn--sm" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro exam_status(exam) -%}
+  {% if exam.in_progress %}
+    <span class="status-dot status-dot--wait">محاولة قيد الحل</span>
+  {% elif exam.last and exam.last.status == 'pending' %}
+    <span class="status-dot status-dot--wait">قيد التصحيح</span>
+  {% elif exam.last %}
+    <span class="status-dot status-dot--ok">تم الحل · {{ (exam.last.score)|round|int }} / {{ (exam.last.total)|round|int }}</span>
+  {% elif not exam.can_start %}
+    <span class="status-dot status-dot--bad">استنفدت المحاولات</span>
+  {% else %}
+    <span class="status-dot">لم يبدأ بعد</span>
+  {% endif %}
+{%- endmacro %}

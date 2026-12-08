@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ code }} · {{ title }} · إسلام في الأحياء</title>
+  <script>window.IB_STATIC_VERSION = {{ static_version|tojson }};</script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ib-theme');
+        var dark = saved === 'dark';  /* الافتراضي فاتح دائمًا؛ الداكن فقط إذا اختاره المستخدم بنفسه */
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+</head>
+<body class="error-body">
+  <main class="error-shell">
+    <div class="error-card">
+      <span class="error-code">{{ code }}</span>
+      <div class="gate-icon" style="background:linear-gradient(145deg,#0e9f6e,#065f46)">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'lock' if code == 403 else 'map-off' if code == 404 else 'file-alert' }}"/></svg>
+      </div>
+      <h1>{{ title }}</h1>
+      <p>{{ message }}</p>
+      <div class="hstack" style="justify-content:center;margin-top:26px">
+        {% if user %}
+          <a class="btn btn--primary" href="{{ '/admin' if user.role == 'admin' else '/library' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#home"/></svg> {{ 'لوحة التحكم' if user.role == 'admin' else 'مكتبتي' }}</a>
+        {% else %}
+          <a class="btn btn--primary" href="/login"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#login-2"/></svg> تسجيل الدخول</a>
+        {% endif %}
+        <a class="btn btn--soft" href="/login"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-right"/></svg> تسجيل الدخول</a>
+      </div>
+    </div>
+    <p class="small muted" style="margin-top:20px">إسلام في الأحياء · إذا استمرت المشكلة تواصل مع الأستاذ إسلام.</p>
+  </main>
+  {% include "_pwa.html" %}
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f2ec">
+  <link rel="manifest" href="/static/manifest.json?v={{ static_version }}">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v={{ static_version }}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="إسلام في الأحياء">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <title>{% block title %}المكتبة{% endblock %} · إسلام في الأحياء</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e7c5a'/%3E%3Cpath d='M22 12c12 8 12 32 0 40M42 12c-12 8-12 32 0 40M25 24h14M25 40h14' fill='none' stroke='%23d9ffe9' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>window.IB_STATIC_VERSION = {{ static_version|tojson }};</script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ib-theme');
+        var dark = saved === 'dark';  /* الافتراضي فاتح دائمًا؛ الداكن فقط إذا اختاره المستخدم بنفسه */
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
+        as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% if previewing %}
+  <div class="preview-bar">
+    <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg> وضع المعاينة: تتصفح حساب <b>{{ user.name }}</b> — التتبع والاختبارات معطّلة.</span>
+    <form method="post" action="/preview/exit">
+      <button class="btn btn--soft btn--sm" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#x"/></svg> إنهاء المعاينة</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <header class="topbar">
+    <div class="wrap topbar__in">
+      <a class="brand" href="{{ '/admin' if user.role == 'admin' else '/' if user.role == 'guest' else '/library' }}">
+        <span class="brand__mark"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#dna-2"/></svg></span>
+        <span class="brand__text">
+          <span class="brand__name">إسلام في الأحياء</span>
+          <span class="brand__sub">{{ tagline }}</span>
+        </span>
+      </a>
+
+      {% if user.role == 'student' %}
+      <nav class="nav">
+        <a href="/library" class="{{ 'is-active' if path == '/library' }}">المكتبة</a>
+        <a href="/pdfs" class="{{ 'is-active' if path == '/pdfs' }}">الملفات</a>
+        <a href="/exams" class="{{ 'is-active' if path.startswith('/exam') }}">الاختبارات</a>
+      </nav>
+      {% endif %}
+
+      <span class="topbar__spacer"></span>
+
+      <div class="topbar__actions">
+        {% if user.role != 'guest' %}<button class="btn btn--soft btn--sm search-trigger" data-open-search type="button" aria-label="بحث">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#search"/></svg><span>ابحث في مكتبتك…</span><kbd>/</kbd>
+        </button>{% endif %}
+        <button class="icon-btn theme-btn" data-theme-toggle type="button" aria-label="تبديل الوضع الليلي">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#moon"/></svg>
+        </button>
+        <div class="account" data-account>
+          <button class="account__btn" data-account-toggle type="button" aria-label="حسابي">
+            <span class="avatar" data-p="{{ user.avatar or 'emerald' }}">{{ user.name|initial }}</span>
+          </button>
+          <div class="account__menu">
+            <div class="account__head">
+              <b>{{ user.name }}</b>
+              <span>{{ 'لوحة التحكم' if user.role == 'admin' else 'ضيف · دعوة مشاهدة' if user.role == 'guest' else 'طالب · المكتبة الشخصية' }}</span>
+            </div>
+            {% if user.role == 'student' %}
+            <a class="menu-item" href="/profile"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-circle"/></svg> حسابي وتقدمي</a>
+            <a class="menu-item" href="/parent"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-lock"/></svg> منطقة ولي الأمر</a>
+            <div class="menu-sep"></div>
+            {% elif user.role == 'admin' %}
+            <a class="menu-item" href="/admin"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#layout-dashboard"/></svg> لوحة التحكم</a>
+            <div class="menu-sep"></div>
+            {% endif %}
+            <button class="menu-item" data-theme-toggle type="button"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#sun-moon"/></svg> الوضع الليلي</button>
+            <a class="menu-item menu-item--danger" href="/logout"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#logout"/></svg> تسجيل الخروج</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="wrap">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  {% if user.role == 'student' %}
+  <nav class="bottom-nav">
+    <a href="/library" class="{{ 'is-active' if path == '/library' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#books"/></svg><span>المكتبة</span></a>
+    <a href="/pdfs" class="{{ 'is-active' if path == '/pdfs' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg><span>الملفات</span></a>
+    <a href="/exams" class="{{ 'is-active' if path.startswith('/exam') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg><span>الاختبارات</span></a>
+    <a href="/profile" class="{{ 'is-active' if path in ['/profile', '/parent'] }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-circle"/></svg><span>حسابي</span></a>
+  </nav>
+  {% endif %}
+
+  <div class="search-overlay" data-search-overlay>
+    <div class="search-overlay__backdrop" data-close-search></div>
+    <div class="search-panel">
+      <div class="search-panel__input">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#search"/></svg>
+        <input type="search" placeholder="ابحث عن درس أو وحدة…" data-search-input autocomplete="off">
+        <kbd>ESC</kbd>
+        <button class="icon-btn" data-close-search type="button" aria-label="إغلاق"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#x"/></svg></button>
+      </div>
+      <div class="search-results" data-search-results>
+        <div class="search-empty">ابدأ الكتابة للبحث داخل مكتبتك.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" data-toasts>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="toast toast--{{ category }}" data-toast>
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'circle-check' if category == 'success' else 'alert-triangle' if category == 'error' else 'info-circle' }}"/></svg>
+        <span>{{ message }}</span>
+      </div>
+    {% endfor %}
+  </div>
+
+  <script src="{{ static_url('js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+  {% include "_pwa.html" %}
+</body>
+</html>

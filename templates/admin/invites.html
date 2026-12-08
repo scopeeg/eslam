@@ -1,0 +1,87 @@
+{% extends "admin/base.html" %}
+{% block title %}روابط الدعوة{% endblock %}
+{% block page_title %}روابط الدعوة{% endblock %}
+{% block page_actions %}
+<a class="btn btn--soft btn--sm" href="/admin/invites/print" target="_blank" data-no-spa><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#printer"/></svg> طباعة الروابط غير المستخدمة</a>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <h1>روابط دعوة المشاهدة</h1>
+    <p>كل رابط (ومعه QR وكود من 10 حروف وأرقام) يفتح <b>حلقة واحدة</b> ويعمل <b>مرة واحدة</b> لشخص واحد، ثم يبقى مشاهدته صالحة {{ guest_hours }} ساعة.</p>
+  </div>
+</div>
+
+{% if not qr_ok %}
+<div class="toast toast--error" style="position:static;animation:none;margin-bottom:16px">
+  <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#alert-triangle"/></svg>
+  <span>مكتبة رموز QR غير مثبّتة. شغّل <code dir="ltr">pip install -r requirements.txt</code> ثم أعد تشغيل التطبيق. الروابط والأكواد تعمل بدونها.</span>
+</div>
+{% endif %}
+<section class="admin-panel">
+  <div class="admin-panel__head"><h2>إنشاء دعوات جديدة</h2><span>{{ counts.unused }} غير مستخدمة · {{ counts.used }} مستخدمة</span></div>
+  <form method="post" action="/admin/invites">
+    <div class="field"><label for="lesson_id">الحلقة</label>
+      <select class="select" id="lesson_id" name="lesson_id" required>
+        <option value="">اختر الحلقة…</option>
+        {% set ns = namespace(group=None) %}
+        {% for l in lessons %}
+          {% if ns.group != l.stage_name %}{% if ns.group %}</optgroup>{% endif %}<optgroup label="{{ l.stage_name }}">{% set ns.group = l.stage_name %}{% endif %}
+          <option value="{{ l.id }}">{{ l.unit_title }} · {{ l.title }}</option>
+        {% endfor %}
+        {% if ns.group %}</optgroup>{% endif %}
+      </select>
+    </div>
+    <div class="admin-grid admin-grid--equal" style="margin-top:12px">
+      <div class="field"><label for="count">عدد الروابط (حتى 50)</label><input class="input" id="count" name="count" type="number" min="1" max="50" value="1" required></div>
+      <div class="field"><label for="note">ملاحظة (اختياري)</label><input class="input" id="note" name="note" maxlength="120" placeholder="مثال: لمجموعة السنتر"></div>
+    </div>
+    <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px" {% if not lessons %}disabled{% endif %}><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> إنشاء</button>
+    {% if not lessons %}<span class="tiny muted" style="margin-inline-start:10px">أضف حلقة من «الدروس والوحدات» أولًا.</span>{% endif %}
+  </form>
+</section>
+
+{% if items %}
+<div class="invite-grid">
+  {% for i in items %}
+  <article class="invite-card {{ 'is-new' if loop.index <= new_count }} {{ 'is-dead' if i.status in ['revoked','expired'] }}">
+    <a class="invite-card__qr" href="/admin/invites/{{ i.id }}/qr.svg" target="_blank" data-no-spa title="فتح QR كبيرًا"><img src="/admin/invites/{{ i.id }}/qr.svg" alt="QR" loading="lazy"></a>
+    <div style="min-width:0">
+      <h3>{{ i.lesson_title }}</h3>
+      <p>{{ i.stage_name }} · {{ i.unit_title }}{% if i.note %} · {{ i.note }}{% endif %}</p>
+      <div class="invite-card__link">
+        <span class="invite-code">{{ i.code }}</span>
+        <span class="status-dot {{ {'unused':'status-dot--ok','used':'status-dot--wait','expired':'','revoked':'status-dot--bad'}[i.status] }}">
+          {{ {'unused':'لم تُستخدم','used':'استُخدمت','expired':'انتهت المشاهدة','revoked':'ملغاة'}[i.status] }}
+        </span>
+      </div>
+      <div class="invite-card__link"><small>{{ i.url }}</small></div>
+      {% if i.used_at %}
+      <p style="margin-top:6px">فتحها <b>{{ i.guest_name or '—' }}</b> · {{ i.used_at[:16] }} · شاهد {{ (i.watched // 60) }} دقيقة</p>
+      {% endif %}
+    </div>
+    <div class="invite-card__acts">
+      <button class="btn btn--soft btn--sm" type="button" data-copy="{{ i.url }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#copy"/></svg> نسخ الرابط</button>
+      <form method="post" action="/admin/invites/{{ i.id }}/revoke"><button class="btn btn--ghost btn--sm btn--block" type="submit">{{ 'تفعيل' if i.revoked else 'إلغاء' }}</button></form>
+      <form method="post" action="/admin/invites/{{ i.id }}/delete" data-confirm="حذف الدعوة{% if i.used_by %} وحساب الضيف المرتبط بها{% endif %} نهائيًا؟"><button class="btn btn--ghost btn--sm btn--block" type="submit" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trash"/></svg> حذف</button></form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="admin-panel" style="text-align:center;padding:50px 20px;margin-top:18px"><p class="muted">لا توجد دعوات بعد. أنشئ أول رابط من النموذج أعلاه.</p></div>
+{% endif %}
+
+<script>
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-copy]');
+    if (!btn) return;
+    var text = btn.getAttribute('data-copy');
+    var done = function () { var o = btn.innerHTML; btn.textContent = 'تم النسخ ✓'; setTimeout(function () { btn.innerHTML = o; }, 1600); };
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); return; }
+    var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (err) {} t.remove();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, exam_status %}
+{% block title %}الاختبارات{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="tag tag--accent"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg> قِس فهمك</span>
+    <h1 class="page-title" style="margin-top:10px">الاختبارات القصيرة</h1>
+    <p class="page-sub">أسئلة اختيار من متعدد وصح وخطأ وكتابة ومقالي. تُصحَّح الموضوعية تلقائيًا، وتظهر النتيجة لولي الأمر.</p>
+  </div>
+</div>
+
+<div class="stat-strip stat-strip--3" style="margin-bottom:26px">
+  <div class="stat">
+    <span class="stat__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#checklist"/></svg></span>
+    <div><b>{{ stats.attempts }}</b><span>محاولة مكتملة</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--gold"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#target"/></svg></span>
+    <div><b>{{ stats.avg }}%</b><span>متوسط درجاتك</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--violet"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trophy"/></svg></span>
+    <div><b>{{ stats.best }}%</b><span>أفضل نتيجة</span></div>
+  </div>
+</div>
+
+<div class="exam-grid">
+  {% for exam in exams %}
+  <article class="exam-card" style="--c1:{{ exam.color1 or '#34D399' }};--c2:{{ exam.color2 or '#065F46' }}">
+    <div class="exam-card__top">
+      <div style="display:flex;gap:12px;align-items:center">
+        <span class="exam-card__icon" style="background:linear-gradient(145deg,{{ exam.color1 or '#34D399' }},{{ exam.color2 or '#065F46' }})">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ exam.unit_icon or 'clipboard-text' }}"/></svg>
+        </span>
+        <div>
+          <h3>{{ exam.title }}</h3>
+          <p style="margin-top:2px">{{ exam.unit_title or 'اختبار عام' }}</p>
+        </div>
+      </div>
+      {% if exam.last and exam.last.status != 'in_progress' %}
+      <div class="ring" style="--p:{{ (exam.last.score / exam.last.total * 100)|round if exam.last.total else 0 }};width:48px;height:48px;background:conic-gradient(var(--accent) calc(var(--p) * 1%), var(--bg-soft) 0)">
+        <span style="font-size:10px">{{ (exam.last.score / exam.last.total * 100)|round|int if exam.last.total else 0 }}%</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <p>{{ exam.description }}</p>
+
+    <div class="exam-card__meta">
+      <span class="tag"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#list-check"/></svg> {{ exam.qcount }} أسئلة</span>
+      <span class="tag"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg> {{ exam.duration_min }} دقيقة</span>
+      <span class="tag"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#points"/></svg> {{ exam.total|round|int }} درجة</span>
+      <span class="tag"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#refresh"/></svg> {{ exam.used }}/{{ exam.max_attempts }} محاولات</span>
+    </div>
+
+    <div class="exam-card__foot">
+      {{ exam_status(exam) }}
+      {% if exam.in_progress %}
+        <a class="btn btn--primary btn--sm" href="/attempt/{{ exam.in_progress.id }}">أكمل المحاولة <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-left"/></svg></a>
+      {% elif exam.last and exam.last.status in ['graded', 'pending'] %}
+        <div style="display:flex;gap:6px">
+          <a class="btn btn--soft btn--sm" href="/result/{{ exam.last.id }}">النتيجة</a>
+          {% if exam.can_start %}
+          <form method="post" action="/exam/{{ exam.id }}/start">
+            <button class="btn btn--primary btn--sm" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#refresh"/></svg> إعادة</button>
+          </form>
+          {% endif %}
+        </div>
+      {% elif exam.can_start %}
+        <form method="post" action="/exam/{{ exam.id }}/start">
+          <button class="btn btn--primary btn--sm" type="submit">ابدأ الاختبار <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-left"/></svg></button>
+        </form>
+      {% else %}
+        <span class="small muted">لا توجد محاولات متاحة</span>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  {{ empty_state('clipboard-off', 'لا توجد اختبارات بعد', 'سيُنشر هنا أول اختبار بمجرد أن يجهّزه الأستاذ إسلام.', '/library', 'العودة للمكتبة') }}
+  {% endfor %}
+</div>
+
+<div class="card panel" style="margin-top:26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+  <span class="stat__icon stat__icon--violet" style="margin:0"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-check"/></svg></span>
+  <div class="grow">
+    <b style="font-size:14px">كيف تُحسب درجتك؟</b>
+    <p class="small muted" style="margin-top:3px">الأسئلة الموضوعية تُصحَّح فورًا. الأسئلة المقالية يراجعها المعلم، وتصلك النتيجة بعد اعتمادها.</p>
+  </div>
+  <a class="btn btn--soft btn--sm" href="/pdfs">راجع المذكرات أولًا</a>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+<script>
+  /* تسجيل عامل الخدمة: يُنزّل ملفات التطبيق مرة واحدة ثم يخدمها من المتصفح. */
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var register = function () {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    };
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register);
+  })();
+</script>

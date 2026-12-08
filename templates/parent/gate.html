@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}منطقة ولي الأمر{% endblock %}
+
+{% block content %}
+<div class="parent-gate">
+  <div class="gate-card">
+    <div class="gate-icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-lock"/></svg></div>
+    {% if no_access %}
+      <h1>المنطقة غير مفعّلة</h1>
+      <p>لم يتم ربط حساب ولي أمر بهذا الطالب بعد. تواصل مع الأستاذ إسلام لتفعيل المتابعة وحماية النتائج بكلمة سر مستقلة.</p>
+      <a class="btn btn--primary btn--block" href="/profile" style="margin-top:22px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-circle"/></svg> العودة لحسابي</a>
+    {% else %}
+      <h1>دخول ولي الأمر</h1>
+      <p>هذه المنطقة مستقلة عن حساب الطالب. أدخل كلمة سر ولي الأمر لمتابعة وقت المشاهدة والنتائج والتقدم الدراسي.</p>
+      <form class="gate-form" method="post" action="/parent/unlock">
+        <div class="field">
+          <label for="parent-password">كلمة سر ولي الأمر</label>
+          <input class="input pin-input" id="parent-password" type="password" name="password" inputmode="numeric"
+                 autocomplete="off" placeholder="••••" maxlength="12" required autofocus>
+        </div>
+        <button class="btn btn--primary btn--lg btn--block" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock-open"/></svg> فتح المتابعة</button>
+      </form>
+      <div class="gate-note">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg>
+        يُقفل الدخول مؤقتًا لمدة 15 دقيقة بعد 5 محاولات خاطئة. جلسة المتابعة تنتهي تلقائيًا بعد 15 دقيقة من الخمول.
+      </div>
+    {% endif %}
+  </div>
+  <a class="auth__back" href="/profile"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-right"/></svg> رجوع إلى حساب الطالب</a>
+</div>
+{% endblock %}

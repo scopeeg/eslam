@@ -1,0 +1,4 @@
+<nav class="exam-tabs" aria-label="أقسام الاختبارات">
+  <a href="/admin/attempts" class="{{ 'is-active' if not path.startswith('/admin/exams') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#checklist"/></svg> نتائج الطلاب</a>
+  <a href="/admin/exams" class="{{ 'is-active' if path.startswith('/admin/exams') }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg> إدارة الاختبارات</a>
+</nav>

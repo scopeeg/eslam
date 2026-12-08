@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, empty_state %}
+{% block title %}حسابي{% endblock %}
+
+{% block content %}
+<section class="profile-hero">
+  <div class="profile-hero__avatar">{{ avatar(user, 'avatar--xl') }}</div>
+  <span class="tag"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#school"/></svg> {{ stage.name if stage else 'بلا مرحلة' }}</span>
+  <h1>{{ user.name }}</h1>
+  <div class="profile-hero__meta">
+    <span class="profile-chip"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'phone' if user.phone else 'at' }}"/></svg> <bdi dir="ltr">{{ user.phone|phone if user.phone else user.username }}</bdi></span>
+    <span class="profile-chip"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#calendar"/></svg> عضو منذ {{ user.created_at|day_ar }}</span>
+  </div>
+  <div class="profile-hero__actions">
+    <a class="btn btn--soft btn--sm" href="/library"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#books"/></svg> مكتبتي</a>
+    <button class="btn btn--soft btn--sm" type="button" data-dialog-open="#password-dialog"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg> تغيير كلمة السر</button>
+  </div>
+  <div class="profile-hero__score">
+    <div class="ring" style="--p:{{ stats.avg }}"><span>{{ stats.avg }}%</span></div>
+    <div class="profile-hero__score-txt"><b>متوسط الاختبارات</b><small>نتيجتك في كل الاختبارات</small></div>
+  </div>
+</section>
+
+<div class="stat-strip">
+  <div class="stat">
+    <span class="stat__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg></span>
+    <div><b>{{ stats.minutes }} د</b><span>إجمالي وقت المشاهدة</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--gold"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#circle-check"/></svg></span>
+    <div><b>{{ stats.completed }}</b><span>درس مكتمل</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--violet"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg></span>
+    <div><b>{{ stats.attempts }}</b><span>محاولة اختبار</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--rose"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#flame"/></svg></span>
+    <div><b>{{ stats.streak }} يوم</b><span>سلسلة متواصلة</span></div>
+  </div>
+</div>
+
+<div class="profile-panels">
+  <div class="stack">
+    <section class="card chart-card reveal">
+      <div class="between mb-2">
+        <div>
+          <h2 class="section-title"><svg class="ico" style="color:var(--accent)" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chart-bar"/></svg> نشاطك هذا الأسبوع</h2>
+          <p class="small muted" style="margin-top:4px">دقائق المشاهدة اليومية</p>
+        </div>
+        {% set week_total = series|sum(attribute='seconds') %}
+        <span class="tag tag--accent"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg> {{ (week_total // 60) }} دقيقة</span>
+      </div>
+      {% set peak = series|map(attribute='seconds')|max or 1 %}
+      <div class="chart-bars">
+        {% for point in series %}
+        <div class="col {{ 'is-today' if loop.last }}">
+          <b class="tiny faint">{{ (point.seconds // 60) }}د</b>
+          <div class="bar-v" style="height:{{ [((point.seconds / peak * 100)|round|int), 6]|max }}%"></div>
+          <span>{{ point.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="chart-legend">
+        <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#flame"/></svg> سلسلة {{ stats.streak }} يوم</span>
+        <span>{{ series[0].day[5:] }} — {{ series[-1].day[5:] }}</span>
+      </div>
+    </section>
+
+    <section class="card panel reveal">
+      <div class="between mb-2">
+        <h2 class="section-title"><svg class="ico" style="color:var(--accent)" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#target"/></svg> تقدمك في الوحدات</h2>
+        <a class="link small" href="/library">كل الدروس</a>
+      </div>
+      <div class="unit-progress">
+        {% for unit in units %}
+        <div class="unit-progress__row">
+          <div class="unit-progress__top">
+            <b><svg class="ico" style="color:{{ unit.color1 }}" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ unit.icon }}"/></svg> {{ unit.title }}</b>
+            <span>{{ unit.done_lessons }}/{{ unit.total_lessons }} · {{ unit.percent }}%</span>
+          </div>
+          <div class="bar"><span style="width:{{ unit.percent }}%;background:linear-gradient(90deg,{{ unit.color1 }},{{ unit.color2 }})"></span></div>
+        </div>
+        {% else %}
+        <p class="small muted">لا توجد وحدات بعد.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card panel reveal">
+      <div class="between mb-2">
+        <h2 class="section-title"><svg class="ico" style="color:var(--accent)" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#history"/></svg> آخر الاختبارات</h2>
+        <a class="link small" href="/exams">الكل</a>
+      </div>
+      {% for attempt in exams_rows %}
+      <a class="history-row" href="/result/{{ attempt.id }}">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg>
+        <b>{{ attempt.title }}</b>
+        <span class="nowrap">{{ attempt.submitted_at|ago }}</span>
+        {% if attempt.status == 'pending' %}
+        <span class="score-pill score-pill--wait">قيد التصحيح</span>
+        {% else %}
+        <span class="score-pill">{{ (attempt.score / attempt.total * 100)|round|int if attempt.total else 0 }}%</span>
+        {% endif %}
+      </a>
+      {% else %}
+      <div class="empty" style="padding:28px 10px">
+        <div class="empty__icon" style="width:52px;height:52px;border-radius:15px"><svg class="ico" style="font-size:23px" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-off"/></svg></div>
+        <h3 style="font-size:14px">لا توجد نتائج بعد</h3>
+        <p>ابدأ أول اختبار لتظهر نتائجك هنا.</p>
+      </div>
+      {% endfor %}
+    </section>
+
+    <a class="parent-cta" href="/parent">
+      <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-lock"/></svg>
+      <div class="grow">
+        <b>منطقة ولي الأمر</b>
+        <p>{{ 'تم ربطها بحسابك — تحتاج كلمة سر مستقلة' if parent else 'غير مفعّلة — تواصل مع الإدارة' }}</p>
+      </div>
+      <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg>
+    </a>
+
+    <section class="card panel reveal">
+      <h3 style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px"><svg class="ico" style="color:var(--accent)" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-shield"/></svg> خصوصيتك</h3>
+      <p class="small muted" style="margin-top:8px;line-height:1.8">بيانات حسابك ومشاهدتك خاصة. يمكنك تغيير كلمة السر في أي وقت، ومنطقة ولي الأمر محمية بكلمة سر منفصلة.</p>
+      <button class="btn btn--soft btn--sm btn--block" style="margin-top:14px" type="button" data-dialog-open="#password-dialog">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg> تغيير كلمة السر
+      </button>
+    </section>
+  </div>
+</div>
+
+<dialog class="modal" id="password-dialog">
+  <form class="modal__card" method="post" action="/profile/password">
+    <div class="modal__head">
+      <div>
+        <h2>تغيير كلمة السر</h2>
+        <p>اختر كلمة سر جديدة من 4 أحرف على الأقل.</p>
+      </div>
+      <button class="icon-btn" type="button" data-dialog-close aria-label="إغلاق"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#x"/></svg></button>
+    </div>
+    <div class="form-grid">
+      <div class="field full"><label>كلمة السر الحالية</label><input class="input" type="password" name="current_password" required autocomplete="current-password"></div>
+      <div class="field full"><label>كلمة السر الجديدة</label><input class="input" type="password" name="new_password" minlength="4" required autocomplete="new-password"></div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" data-dialog-close>إلغاء</button>
+      <button class="btn btn--primary" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ التغييرات</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

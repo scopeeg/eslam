@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}نتيجة {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="exam-shell">
+  <div class="result-hero reveal">
+    <div class="result-ring" style="--p:{{ percent }}">
+      <div>
+        <b>{{ percent }}%</b>
+        <span>{{ attempt.score|round|int }} من {{ attempt.total|round|int }} درجة</span>
+      </div>
+    </div>
+    {% if attempt.status == 'pending' %}
+      <span class="tag tag--gold"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#hourglass"/></svg> قيد التصحيح اليدوي</span>
+      <h1 style="margin-top:12px">إجابتك وصلت… وباقي مراجعة المعلم</h1>
+      <p>الأسئلة الموضوعية صُحّحت تلقائيًا. ستُضاف درجة السؤال المقالي بعد مراجعة الأستاذ إسلام.</p>
+    {% elif passed %}
+      <span class="tag tag--accent"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#circle-check"/></svg> نتيجة ناجحة</span>
+      <h1 style="margin-top:12px">أحسنت! لقد اجتزت الاختبار</h1>
+      <p>{{ exam.title }} · النجاح من {{ exam.pass_score }}%</p>
+    {% else %}
+      <span class="tag tag--danger"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#refresh"/></svg> تحتاج مراجعة</span>
+      <h1 style="margin-top:12px">لا بأس، الفهم يحتاج محاولة أخرى</h1>
+      <p>راجع المذكرة والدروس ثم أعد المحاولة — كل محاولة تجعلك أقرب للإتقان.</p>
+    {% endif %}
+    <div class="hstack" style="justify-content:center;margin-top:24px">
+      <a class="btn btn--primary" href="/exams"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg> كل الاختبارات</a>
+      <a class="btn btn--soft" href="/pdfs"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg> مراجعة المذكرات</a>
+    </div>
+  </div>
+
+  <div class="between mt-3 mb-2" style="flex-wrap:wrap">
+    <div>
+      <h2 class="section-title">مراجعة الإجابات</h2>
+      <p class="small muted" style="margin-top:4px">{{ exam.unit_title or 'اختبار عام' }} · {{ attempt.submitted_at|day_ar }}</p>
+    </div>
+    <span class="tag"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#list-check"/></svg> {{ questions|length }} أسئلة</span>
+  </div>
+
+  <div class="review-list">
+    {% for item in review %}
+    <article class="review-item">
+      <div class="review-item__head">
+        <span class="review-item__mark {{ item.state }}">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'check' if item.state == 'ok' else 'hourglass' if item.state == 'wait' else 'x' }}"/></svg>
+        </span>
+        <div class="review-item__q">
+          <span class="tiny faint">{{ loop.index }} · {{ item.q.kind|kind_ar }}</span><br>
+          {{ item.q.text }}
+        </div>
+        <span class="review-item__pts">{{ item.entry.get('score', 0)|round|int }} / {{ item.q.points|round|int }}</span>
+      </div>
+      <div class="review-answer">
+        <b>إجابتك</b>
+        {{ item.your }}
+      </div>
+      {% if item.state == 'bad' and item.q.kind in ['mcq', 'truefalse', 'short'] %}
+      <div class="review-answer" style="background:var(--accent-soft);color:var(--ink)">
+        <b>الإجابة الصحيحة</b>
+        {{ item.correct_text }}
+      </div>
+      {% endif %}
+      {% if item.q.explanation and item.state != 'wait' %}
+      <div class="review-note"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#bulb"/></svg> {{ item.q.explanation }}</div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

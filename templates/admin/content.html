@@ -1,0 +1,210 @@
+{% extends "admin/base.html" %}
+{% block title %}الدروس والوحدات{% endblock %}
+{% block page_title %}المحتوى{% endblock %}
+{% block page_actions %}
+<button class="btn btn--soft btn--sm" type="button" data-dialog-open="#stage-dialog"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> مرحلة</button>
+<button class="btn btn--soft btn--sm" type="button" data-dialog-open="#unit-dialog"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> وحدة</button>
+<button class="btn btn--primary btn--sm" type="button" data-dialog-open="#lesson-dialog"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> درس جديد</button>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <h1>{{ selected.name if selected else 'المراحل والوحدات والدروس' }}</h1>
+    <p>{% if not selected %}{{ stages|length }} مراحل · {% endif %}{{ units|length }} وحدات · {{ lessons|length }} درسًا. رتّب المحتوى ليظهر بنفس الترتيب في مكتبة الطالب.</p>
+  </div>
+</div>
+
+<div class="stage-strip">
+  {% for stage in stages %}
+  <article class="stage-card stage-card--{{ stage.accent }}">
+    <div class="stage-card__top">
+      <span class="stage-card__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#school"/></svg> مرحلة {{ stage.sort }}</span>
+      <button class="icon-btn" type="button" data-dialog-open="#stage-dialog"
+              data-fill-form="#stage-form" data-field-id="{{ stage.id }}" data-field-name="{{ stage.name }}"
+              data-field-subtitle="{{ stage.subtitle or '' }}" data-field-accent="{{ stage.accent }}" data-field-sort="{{ stage.sort }}"
+              aria-label="تعديل المرحلة"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#pencil"/></svg></button>
+    </div>
+    <h3>{{ stage.name }}</h3>
+    <p>{{ stage.subtitle or 'بلا وصف' }}</p>
+    <div class="stage-card__foot">
+      <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#stack-2"/></svg> {{ units|selectattr('stage_id', 'equalto', stage.id)|list|length }} وحدات</span>
+      <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg> {{ lessons|selectattr('stage_id', 'equalto', stage.id)|list|length }} درسًا</span>
+    </div>
+  </article>
+  {% endfor %}
+  {% if not selected %}
+  <button class="stage-card stage-card--new" type="button" data-dialog-open="#stage-dialog">
+    <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg>
+    <b>إضافة مرحلة</b>
+    <span>صف دراسي جديد</span>
+  </button>
+  {% endif %}
+</div>
+
+{% for stage in stages %}
+<section class="stage-block">
+  <div class="stage-block__head">
+    <div>
+      <h2>{{ stage.name }}</h2>
+      <p>{{ stage.subtitle or 'بلا وصف' }}</p>
+    </div>
+    <div class="hstack">
+      <button class="btn btn--soft btn--sm" type="button" data-dialog-open="#unit-dialog" data-field-stage_id="{{ stage.id }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> وحدة</button>
+      <button class="btn btn--ghost btn--sm" type="button" data-dialog-open="#stage-dialog"
+              data-fill-form="#stage-form" data-field-id="{{ stage.id }}" data-field-name="{{ stage.name }}"
+              data-field-subtitle="{{ stage.subtitle or '' }}" data-field-accent="{{ stage.accent }}" data-field-sort="{{ stage.sort }}">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#pencil"/></svg> تعديل
+      </button>
+    </div>
+  </div>
+
+  {% for unit in units if unit.stage_id == stage.id %}
+  <article class="unit-block">
+    <div class="unit-block__head">
+      <span class="unit-dot" style="background:linear-gradient(145deg,{{ unit.color1 }},{{ unit.color2 }})"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ unit.icon }}"/></svg></span>
+      <div class="grow" style="min-width:0">
+        <b>{{ unit.title }}</b>
+        <p>{{ unit.subtitle or 'بلا وصف' }} · {{ unit.lesson_count }} درس</p>
+      </div>
+      <div class="table-actions">
+        <button class="icon-btn" type="button" title="إضافة درس لهذه الوحدة" data-dialog-open="#lesson-dialog" data-field-unit_id="{{ unit.id }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg></button>
+        <button class="icon-btn" type="button" title="تعديل الوحدة" data-dialog-open="#unit-dialog"
+                data-fill-form="#unit-form" data-field-id="{{ unit.id }}" data-field-stage_id="{{ unit.stage_id }}"
+                data-field-title="{{ unit.title }}" data-field-subtitle="{{ unit.subtitle or '' }}"
+                data-field-color1="{{ unit.color1 }}" data-field-color2="{{ unit.color2 }}"
+                data-field-icon="{{ unit.icon }}" data-field-sort="{{ unit.sort }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#pencil"/></svg></button>
+        <form method="post" action="/admin/units/{{ unit.id }}/delete" data-confirm="حذف الوحدة سيزيل كل دروسها أيضًا. متابعة؟">
+          <button class="icon-btn" type="submit" title="حذف الوحدة" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trash"/></svg></button>
+        </form>
+      </div>
+    </div>
+
+    <div class="lesson-list">
+      {% for lesson in lessons if lesson.unit_id == unit.id %}
+      <div class="lesson-row {{ 'is-draft' if not lesson.is_published }}">
+        <span class="lesson-row__num">{{ loop.index }}</span>
+        <div class="grow" style="min-width:0">
+          <b>{{ lesson.title }}</b>
+          <span>
+            {{ lesson.duration|dur }} · ترتيب {{ lesson.sort }}
+            {% if lesson.video_url %} · <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#video"/></svg> فيديو{% else %} · <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#video-off"/></svg> بلا فيديو{% endif %}
+            {% if not lesson.is_published %} · <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye-off"/></svg> مخفي{% endif %}
+          </span>
+        </div>
+        <div class="lesson-row__actions">
+          <a class="icon-btn" href="/lesson/{{ lesson.id }}" target="_blank" rel="noopener" title="معاينة"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg></a>
+          <button class="icon-btn" type="button" title="تعديل الدرس" data-dialog-open="#lesson-dialog"
+                  data-fill-form="#lesson-form" data-field-id="{{ lesson.id }}" data-field-unit_id="{{ lesson.unit_id }}"
+                  data-field-title="{{ lesson.title }}" data-field-description="{{ lesson.description or '' }}"
+                  data-field-video_url="{{ lesson.video_url or '' }}" data-field-duration_min="{{ lesson.duration // 60 }}"
+                  data-field-duration_sec="{{ lesson.duration % 60 }}" data-field-sort="{{ lesson.sort }}"
+                  data-field-is_published="{{ lesson.is_published }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#pencil"/></svg></button>
+          <form method="post" action="/admin/lessons/{{ lesson.id }}/toggle">
+            <button class="icon-btn" type="submit" title="{{ 'إخفاء' if lesson.is_published else 'نشر' }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'eye-off' if lesson.is_published else 'eye' }}"/></svg></button>
+          </form>
+          <form method="post" action="/admin/lessons/{{ lesson.id }}/delete" data-confirm="حذف الدرس نهائيًا؟">
+            <button class="icon-btn" type="submit" title="حذف" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trash"/></svg></button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="lesson-row" style="color:var(--faint)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg> لا توجد دروس في هذه الوحدة بعد.</div>
+      {% endfor %}
+    </div>
+  </article>
+  {% else %}
+  <div class="admin-panel" style="text-align:center;color:var(--muted)">
+    <p class="small">لا توجد وحدات لهذه المرحلة. أضف أول وحدة لتبدأ.</p>
+    <button class="btn btn--soft btn--sm" style="margin-top:10px" type="button" data-dialog-open="#unit-dialog" data-field-stage_id="{{ stage.id }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> إضافة وحدة</button>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+
+<dialog class="modal" id="stage-dialog">
+  <form class="modal__card" id="stage-form" method="post" action="/admin/stages">
+    <div class="modal__head">
+      <div><h2>بيانات المرحلة</h2><p>تظهر في أعلى مكتبة الطالب.</p></div>
+      <button class="icon-btn" type="button" data-dialog-close aria-label="إغلاق"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#x"/></svg></button>
+    </div>
+    <input type="hidden" name="id">
+    <div class="form-grid">
+      <div class="field full"><label>اسم المرحلة</label><input class="input" name="name" required placeholder="الصف الأول الثانوي"></div>
+      <div class="field full"><label>وصف مختصر</label><input class="input" name="subtitle" placeholder="أساسيات علم الأحياء · الترم الأول"></div>
+      <div class="field"><label>لون المرحلة</label>
+        <select class="select" name="accent">
+          <option value="emerald">أخضر</option><option value="ocean">أزرق</option><option value="violet">بنفسجي</option><option value="amber">ذهبي</option><option value="rose">وردي</option>
+        </select>
+      </div>
+      <div class="field"><label>الترتيب</label><input class="input" name="sort" type="number" value="0" min="0"></div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" data-dialog-close>إلغاء</button>
+      <button class="btn btn--primary" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ المرحلة</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="unit-dialog">
+  <form class="modal__card" id="unit-form" method="post" action="/admin/units">
+    <div class="modal__head">
+      <div><h2>بيانات الوحدة</h2><p>الوحدة تصبح رفًّا مستقلًا في المكتبة.</p></div>
+      <button class="icon-btn" type="button" data-dialog-close aria-label="إغلاق"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#x"/></svg></button>
+    </div>
+    <input type="hidden" name="id">
+    <div class="form-grid">
+      <div class="field full"><label>المرحلة</label>
+        <select class="select" name="stage_id" required>
+          {% for stage in all_stages %}<option value="{{ stage.id }}" {{ 'selected' if selected and stage.id == selected.id }}>{{ stage.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field full"><label>عنوان الوحدة</label><input class="input" name="title" required placeholder="الوحدة الأولى · الكيمياء الحيوية"></div>
+      <div class="field full"><label>وصف مختصر</label><input class="input" name="subtitle" placeholder="جزيئات الحياة وطريقة عملها"></div>
+      <div class="field"><label>لون البداية</label><input class="input" name="color1" type="color" value="#34D399"></div>
+      <div class="field"><label>لون النهاية</label><input class="input" name="color2" type="color" value="#065F46"></div>
+      <div class="field"><label>الأيقونة</label>
+        <select class="select" name="icon">
+          {% for icon in ['dna','dna-2','microscope','seedling','brain','activity','shield-check','heart','virus','flask','leaf','lungs','eye','bone','droplet','atom','test-pipe','bacteria'] %}
+          <option value="{{ icon }}">{{ icon }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>الترتيب</label><input class="input" name="sort" type="number" value="0" min="0"></div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" data-dialog-close>إلغاء</button>
+      <button class="btn btn--primary" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الوحدة</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="lesson-dialog">
+  <form class="modal__card modal__card--wide" id="lesson-form" method="post" action="/admin/lessons">
+    <div class="modal__head">
+      <div><h2>بيانات الدرس</h2><p>أضف فيديو الدرس ومدة المشاهدة ليظهر الغلاف بدقة.</p></div>
+      <button class="icon-btn" type="button" data-dialog-close aria-label="إغلاق"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#x"/></svg></button>
+    </div>
+    <input type="hidden" name="id">
+    <div class="form-grid">
+      <div class="field full"><label>الوحدة</label>
+        <select class="select" name="unit_id" required>
+          {% set first_unit = units|first if selected else none %}
+          {% for unit in all_units %}<option value="{{ unit.id }}" {{ 'selected' if first_unit and unit.id == first_unit.id }}>{{ unit.stage_name }} · {{ unit.title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field full"><label>عنوان الدرس</label><input class="input" name="title" required placeholder="الخلية وتركيبها"></div>
+      <div class="field full"><label>وصف الدرس</label><textarea class="textarea" name="description" rows="3" placeholder="ماذا سيتعلم الطالب في هذا الدرس؟"></textarea></div>
+      <div class="field full"><label>رابط الفيديو</label><input class="input" name="video_url" dir="ltr" placeholder="https://… — رابط YouTube أو Vimeo أو Google Drive أو ملف mp4"><p class="small muted" style="margin-top:6px">تشغّل الروابط داخل التطبيق دون مغادرته: YouTube وVimeo وDailymotion وGoogle Drive ورابط Bunny. لـ Google Drive: شارك الملف بتصريح «أي شخص لديه الرابط» ثم الصق الرابط هنا.</p></div>
+      <div class="field"><label>الدقائق</label><input class="input" name="duration_min" type="number" min="0" value="8"></div>
+      <div class="field"><label>الثواني</label><input class="input" name="duration_sec" type="number" min="0" max="59" value="0"></div>
+      <div class="field"><label>الترتيب</label><input class="input" name="sort" type="number" min="0" value="0"></div>
+      <div class="field" style="justify-content:flex-end"><label class="check"><input type="checkbox" name="is_published" checked> منشور للطلاب</label></div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" data-dialog-close>إلغاء</button>
+      <button class="btn btn--primary" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الدرس</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "admin/base.html" %}
+{% block title %}ملفات PDF{% endblock %}
+{% block page_title %}ملفات PDF{% endblock %}
+{% block page_actions %}
+<button class="btn btn--primary btn--sm" type="button" data-dialog-open="#upload-dialog"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#link"/></svg> إضافة رابط ملف</button>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <h1>مكتبة المذكرات</h1>
+    <p>{{ items|length }} ملفًا موزّعة على المراحل. أضف روابط Google Drive أو ارفع ملفات PDF مباشرة، وتحكم في السماح بالتحميل لكل ملف.</p>
+  </div>
+  <div class="seg">
+    <a href="/admin/files" class="is-active">كل الملفات</a>
+  </div>
+</div>
+
+<div class="stat-strip" style="margin-bottom:22px">
+  <div class="stat">
+    <span class="stat__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#files"/></svg></span>
+    <div><b>{{ items|length }}</b><span>إجمالي الملفات</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--gold"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg></span>
+    <div><b>{{ items|selectattr('allow_download')|list|length }}</b><span>قابل للتحميل</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--violet"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye-off"/></svg></span>
+    <div><b>{{ items|rejectattr('allow_download')|list|length }}</b><span>عرض فقط</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--rose"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#link"/></svg></span>
+    <div><b>{{ items|selectattr('drive_url')|list|length }}</b><span>على Google Drive</span></div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <div class="input-group" style="max-width:360px">
+    <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#search"/></svg>
+    <input class="input" type="search" placeholder="ابحث باسم الملف…" data-file-search>
+  </div>
+  <div class="hstack" data-file-filters>
+    <button class="chip is-active" type="button" data-file-filter="all">الكل</button>
+    {% for stage in stages %}
+    <button class="chip" type="button" data-file-filter="{{ stage.id }}">{{ stage.name }}</button>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="admin-panel" style="padding:0">
+  <div class="table-wrap">
+    <table class="data-table data-table--fixed">
+      <colgroup>
+        <col style="width:34%"><col style="width:26%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:9%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>الملف</th>
+          <th>المرحلة والوحدة</th>
+          <th>المصدر</th>
+          <th>التحميل</th>
+          <th>أُضيف</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr data-file-row data-file-stage="{{ item.stage_id }}" data-file-title="{{ item.title }} {{ item.description or '' }} {{ item.stage_name }} {{ item.unit_title or '' }}">
+          <td>
+            <div class="cell-user">
+              <span class="mini-row__art" style="--c1:#34D399;--c2:#065F46;width:32px;height:40px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg></span>
+              <div>
+                <b>{{ item.title }}</b>
+                <span style="max-width:280px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ item.description or 'بلا وصف' }}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="tag">{{ item.stage_name }}</span>
+            {% if item.unit_title %}<span class="tiny muted" style="display:block;margin-top:4px">{{ item.unit_title }}</span>{% endif %}
+          </td>
+          <td class="nowrap">
+            {% if item.drive_url %}
+            <a class="tag" href="{{ item.drive_url }}" target="_blank" rel="noopener">Google Drive</a>
+            {% else %}
+            {{ '%.1f'|format((item.size_kb or 0) / 1024) }} ميجا
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="/admin/files/{{ item.id }}/toggle">
+              <button class="status-dot status-dot--btn {{ 'status-dot--ok' if item.allow_download else 'status-dot--wait' }}" type="submit">
+                <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'download' if item.allow_download else 'eye' }}"/></svg>
+                {{ 'مسموح' if item.allow_download else 'عرض فقط' }}
+              </button>
+            </form>
+          </td>
+          <td class="nowrap muted">{{ item.created_at|day_ar }}</td>
+          <td>
+            <div class="table-actions">
+              <a class="icon-btn" href="/pdf/{{ item.id }}" target="_blank" rel="noopener" title="عرض"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg></a>
+              {% if item.allow_download %}<a class="icon-btn" href="/pdf/{{ item.id }}?dl=1" title="تحميل"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg></a>{% endif %}
+              <form method="post" action="/admin/files/{{ item.id }}/delete" data-confirm="حذف الملف نهائيًا من المكتبة؟">
+                <button class="icon-btn" type="submit" title="حذف" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trash"/></svg></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted small" style="text-align:center;padding:40px">لا توجد ملفات بعد. أضف أول رابط Google Drive.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div data-file-empty hidden class="empty" style="padding:40px">
+    <div class="empty__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-search"/></svg></div>
+    <h3>لا توجد ملفات مطابقة</h3>
+    <p>جرّب كلمة بحث أخرى أو اختر مرحلة مختلفة.</p>
+  </div>
+</div>
+
+<dialog class="modal" id="upload-dialog">
+  <form class="modal__card" method="post" action="/admin/files" enctype="multipart/form-data">
+    <div class="modal__head">
+      <div><h2>إضافة ملف PDF</h2><p>الأفضل رابط Google Drive — لا يستهلك مساحة أو باندويث السيرفر.</p></div>
+      <button class="icon-btn" type="button" data-dialog-close aria-label="إغلاق"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#x"/></svg></button>
+    </div>
+    <div class="form-grid">
+      <div class="field full"><label>عنوان الملف</label><input class="input" name="title" required placeholder="مذكرة الكيمياء الحيوية"></div>
+      <div class="field"><label>المرحلة</label>
+        <select class="select" name="stage_id" required>
+          {% for stage in stages %}<option value="{{ stage.id }}">{{ stage.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>الوحدة (اختياري)</label>
+        <select class="select" name="unit_id">
+          <option value="">عام — بدون وحدة</option>
+          {% for unit in units %}<option value="{{ unit.id }}" data-stage="{{ unit.stage_id }}">{{ unit.stage_name }} · {{ unit.title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field full"><label>وصف مختصر</label><textarea class="textarea" name="description" rows="2" placeholder="ماذا يحتوي الملف؟"></textarea></div>
+      <div class="field full">
+        <label>رابط Google Drive</label>
+        <input class="input" type="url" name="drive_url" placeholder="https://drive.google.com/file/d/XXXXXXXX/view?usp=sharing" dir="ltr">
+        <span class="hint">من درايف اضغط «مشاركة» ← «أي شخص لديه الرابط» ← انسخ الرابط. تأكد أن الملف PDF وليس مجلدًا.</span>
+      </div>
+      <div class="field full"><label>أو ارفع ملف PDF من جهازك (اختياري)</label><input class="input" type="file" name="file" accept="application/pdf,.pdf"><span class="hint" data-file-name>استخدم الرفع فقط للملفات القديمة أو كنسخة احتياطية.</span></div>
+      <div class="field full"><label class="check"><input type="checkbox" name="allow_download" checked> السماح للطلاب بالتحميل</label></div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" data-dialog-close>إلغاء</button>
+      <button class="btn btn--primary" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#link"/></svg> إضافة الملف</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

@@ -1,0 +1,203 @@
+{% extends "admin/base.html" %}
+{% block title %}بطاقات الطلاب{% endblock %}
+{% block page_title %}بطاقات الطلاب{% endblock %}
+{% block page_actions %}
+<button class="btn btn--soft btn--sm" type="button" data-print-selected><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#printer"/></svg> طباعة المحدد</button>
+{% endblock %}
+
+{% macro icon(name) %}<svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ name }}"/></svg>{% endmacro %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <h1>بطاقات الدخول</h1>
+    <p>كل طالب له كود فريد. اطبع البطاقات، قصّها على الخطوط المتقطعة، ووزّعها على الطلاب. البطاقة تحتوي اسم الطالب والصف والباركود والكود المكتوب أسفله، ويُدخل الكود من تبويب «طالب سنتر».</p>
+  </div>
+</div>
+
+<div class="cards-summary">
+  <span class="tag tag--accent">{{ icon('school') }} طلاب السنتر: {{ counts.center }}</span>
+  <span class="tag">{{ icon('world') }} طلاب أونلاين: {{ counts.online }}</span>
+  <span class="tag">{{ icon('users') }} الإجمالي: {{ counts.all }}</span>
+</div>
+
+<section class="admin-panel" style="padding:0">
+  <div style="padding:16px 16px 0">
+    <div class="cards-toolbar">
+      <div class="input-group">
+        {{ icon('search') }}
+        <input class="input" type="search" data-card-search placeholder="ابحث باسم الطالب أو كود البطاقة…" aria-label="بحث" autocomplete="off">
+      </div>
+      <select class="select" data-card-type-filter aria-label="نوع الطالب">
+        <option value="">كل الأنواع</option>
+        <option value="center">سنتر</option>
+        <option value="online">أونلاين</option>
+      </select>
+      <select class="select" data-card-stage-filter aria-label="المرحلة">
+        <option value="">كل المراحل</option>
+        {% for stage in stages %}<option value="{{ stage.id }}">{{ stage.name }}</option>{% endfor %}
+      </select>
+      <label class="cards-selectall"><input type="checkbox" id="cards-all"> تحديد الظاهر</label>
+      <span class="tiny muted" id="cards-count" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <form id="cards-bulk" method="post" action="/admin/cards/bulk"></form>
+
+  <div class="table-wrap">
+    <table class="data-table cards-table">
+      <colgroup>
+        <col style="width:38px"><col style="width:26%"><col style="width:10%"><col style="width:18%"><col style="width:11%"><col style="width:120px">
+      </colgroup>
+      <thead>
+        <tr>
+          <th></th><th>الطالب</th><th>النوع</th><th>كود البطاقة</th><th>الحالة</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr data-card-row data-type="{{ s.student_type or 'online' }}" data-stage="{{ s.stage_id or '' }}"
+            data-name="{{ s.name }} {{ s.card_code }} {{ s.stage_name or '' }}" {% if focus == s.id %}style="background:var(--accent-soft)"{% endif %}>
+          <td class="cell-check">
+            <input type="checkbox" form="cards-bulk" name="ids" value="{{ s.id }}" data-card-check
+                   aria-label="تحديد {{ s.name }}" {% if focus == s.id %}checked{% endif %}>
+          </td>
+          <td>
+            <div class="cell-user">
+              <span class="avatar avatar--sm" data-p="{{ s.avatar or 'emerald' }}">{{ s.name|initial }}</span>
+              <div><b>{{ s.name }}</b><span>{{ s.stage_name or 'بلا مرحلة' }}</span></div>
+            </div>
+          </td>
+          <td>
+            <span class="card-type card-type--{{ 'center' if s.student_type == 'center' else 'online' }}">
+              {{ icon('school' if s.student_type == 'center' else 'world') }}
+              {{ 'سنتر' if s.student_type == 'center' else 'أونلاين' }}
+            </span>
+          </td>
+          <td>
+            {% if s.card_code %}
+            <code class="card-code {{ 'is-off' if not s.card_active }}">{{ s.card_code }}</code>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if s.card_active %}<span class="status-dot status-dot--ok">مفعّلة</span>
+            {% else %}<span class="status-dot status-dot--bad">موقوفة</span>{% endif %}
+          </td>
+          <td>
+            <div class="table-actions">
+              <a class="icon-btn" href="/admin/cards/print?ids={{ s.id }}&copies=1" target="_blank" rel="noopener"
+                 title="طباعة البطاقة" aria-label="طباعة بطاقة {{ s.name }}" data-no-spa>{{ icon('printer') }}</a>
+              <form method="post" action="/admin/students/{{ s.id }}/card/regenerate"
+                    data-confirm="إصدار بطاقة جديدة لـ {{ s.name }}؟ سيتوقف عمل البطاقة القديمة فورًا.">
+                <button class="icon-btn" type="submit" title="إصدار بطاقة جديدة" aria-label="بطاقة جديدة">{{ icon('refresh') }}</button>
+              </form>
+              <form method="post" action="/admin/students/{{ s.id }}/card/toggle">
+                <button class="icon-btn" type="submit" title="{{ 'إيقاف البطاقة' if s.card_active else 'تفعيل البطاقة' }}"
+                        aria-label="{{ 'إيقاف' if s.card_active else 'تفعيل' }}"
+                        style="color:{{ 'var(--danger)' if s.card_active else 'var(--accent)' }}">{{ icon('user-off' if s.card_active else 'user-check') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="cards-empty">لا يوجد طلاب بعد. أضف طالبًا من صفحة «الطلاب» ليصدر له النظام بطاقة تلقائيًا.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="cards-empty" data-cards-empty hidden>لا توجد نتائج مطابقة للبحث أو التصفية.</div>
+
+  <div class="cards-bulkbar">
+    <span class="cards-bulkbar__label">على المحدد:</span>
+    <button class="btn btn--soft btn--sm" type="submit" form="cards-bulk" name="action" value="center">{{ icon('school') }} تحويل إلى سنتر</button>
+    <button class="btn btn--soft btn--sm" type="submit" form="cards-bulk" name="action" value="online">{{ icon('world') }} تحويل إلى أونلاين</button>
+    <button class="btn btn--ghost btn--sm" type="submit" form="cards-bulk" name="action" value="regenerate">{{ icon('refresh') }} بطاقات جديدة</button>
+    <button class="btn btn--ghost btn--sm" type="submit" form="cards-bulk" name="action" value="disable">{{ icon('user-off') }} إيقاف البطاقات</button>
+    <button class="btn btn--ghost btn--sm" type="submit" form="cards-bulk" name="action" value="enable">{{ icon('user-check') }} تفعيل البطاقات</button>
+    <span class="cards-bulkbar__spacer"></span>
+    <label class="cards-selectall">نسخ لكل طالب
+      <input class="input" type="number" id="cards-copies" min="1" max="20" value="1" style="width:74px;height:36px;padding:0 8px">
+    </label>
+    <button class="btn btn--primary btn--sm" type="button" data-print-selected>{{ icon('printer') }} طباعة</button>
+  </div>
+</section>
+
+<p class="cards-hint" style="margin-top:14px">
+  <b>طريقة الاستخدام:</b> اطبع البطاقات ثم قصّها على الخطوط المتقطعة. الطالب يفتح شاشة الدخول، يختار تبويب <b>«طالب سنتر»</b>، ثم يكتب الكود المطبوع أسفل الباركود. البطاقة تعمل كبديل لكلمة السر، ويمكن للمعلم إيقافها أو إصدار بطاقة جديدة في أي وقت.
+</p>
+
+<script>
+  (function () {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('[data-card-row]'));
+    var checks = Array.prototype.slice.call(document.querySelectorAll('[data-card-check]'));
+    var search = document.querySelector('[data-card-search]');
+    var typeFilter = document.querySelector('[data-card-type-filter]');
+    var stageFilter = document.querySelector('[data-card-stage-filter]');
+    var all = document.getElementById('cards-all');
+    var count = document.getElementById('cards-count');
+    var empty = document.querySelector('[data-cards-empty]');
+    var copies = document.getElementById('cards-copies');
+
+    function visibleRows() { return rows.filter(function (row) { return !row.hidden; }); }
+
+    function syncAll() {
+      var shown = visibleRows();
+      var selected = shown.filter(function (row) { return row.querySelector('[data-card-check]').checked; });
+      all.checked = shown.length > 0 && selected.length === shown.length;
+      all.indeterminate = selected.length > 0 && selected.length < shown.length;
+    }
+
+    function apply() {
+      var query = (search.value || '').trim().toLowerCase();
+      var type = typeFilter.value;
+      var stage = stageFilter.value;
+      var shown = 0;
+      rows.forEach(function (row) {
+        var name = (row.getAttribute('data-name') || '').toLowerCase();
+        var ok = (!query || name.indexOf(query) !== -1) &&
+                 (!type || row.getAttribute('data-type') === type) &&
+                 (!stage || row.getAttribute('data-stage') === stage);
+        row.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      if (count) count.textContent = 'المعروض: ' + shown + ' طالب';
+      if (empty) empty.hidden = shown !== 0;
+      syncAll();
+    }
+
+    if (search) search.addEventListener('input', apply);
+    if (typeFilter) typeFilter.addEventListener('change', apply);
+    if (stageFilter) stageFilter.addEventListener('change', apply);
+    checks.forEach(function (box) { box.addEventListener('change', syncAll); });
+    if (all) all.addEventListener('change', function () {
+      visibleRows().forEach(function (row) {
+        row.querySelector('[data-card-check]').checked = all.checked;
+      });
+      syncAll();
+    });
+
+    function printSelected() {
+      var selected = checks.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
+      if (!selected.length && !window.confirm('لم تحدد طلابًا. ستُطبع بطاقات كل الطلاب المطابقين للتصفية الحالية. هل تريد المتابعة؟')) return;
+      var many = Math.max(1, Math.min(20, parseInt(copies && copies.value, 10) || 1));
+      var url = '/admin/cards/print?copies=' + many;
+      if (selected.length) url += '&ids=' + selected.join(',');
+      else url += '&type=' + encodeURIComponent(typeFilter.value || 'all');
+      window.open(url, '_blank', 'noopener');
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-print-selected]'), function (btn) {
+      btn.addEventListener('click', printSelected);
+    });
+    document.querySelectorAll('#cards-bulk button[name="action"]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        if (!checks.some(function (box) { return box.checked; })) {
+          e.preventDefault();
+          window.alert('اختر طالبًا واحدًا على الأقل من القائمة.');
+        }
+      });
+    });
+
+    apply();
+  })();
+</script>
+{% endblock %}

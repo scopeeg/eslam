@@ -1,0 +1,114 @@
+{% extends "admin/base.html" %}
+{% block title %}مراجعة محاولة{% endblock %}
+{% block page_title %}مراجعة المحاولة{% endblock %}
+{% block page_actions %}
+<a class="btn btn--ghost btn--sm" href="/admin/attempts"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-right"/></svg> الاختبارات</a>
+{% endblock %}
+
+{% block content %}
+{% set pct = (attempt.score / attempt.total * 100)|round|int if attempt.total else 0 %}
+<section class="attempt-hero">
+  <div class="attempt-hero__student">
+    <span class="avatar avatar--lg" data-p="{{ attempt.student_avatar or 'emerald' }}">{{ attempt.student_name|initial }}</span>
+    <div>
+      <span class="tag"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg> {{ attempt.student_name }}</span>
+      <h1>{{ attempt.exam_title }}</h1>
+      <p>سُلّمت {{ attempt.submitted_at|day_ar }} · بدأت {{ attempt.started_at|ago }} · محاولة #{{ attempt.id }}</p>
+    </div>
+  </div>
+  <div class="attempt-hero__score">
+    <div class="ring" style="--p:{{ pct }};width:92px;height:92px;background:conic-gradient(#7c5ce0 calc(var(--p) * 1%), rgba(255,255,255,.16) 0)">
+      <span style="font-size:17px">{{ pct }}%</span>
+    </div>
+    <div>
+      <b>{{ attempt.score|round|int }} / {{ attempt.total|round|int }}</b>
+      <span>{{ 'قيد التصحيح اليدوي' if attempt.status == 'pending' else 'النتيجة معتمدة' }}</span>
+    </div>
+  </div>
+</section>
+
+<form method="post" action="/admin/attempt/{{ attempt.id }}">
+  <div class="review-list" style="margin-top:20px">
+    {% for q in questions %}
+    {% set entry = detail.get(q.id|string) or {} %}
+    {% set answer = entry.answer if entry is mapping else entry %}
+    {% set auto_score = entry.score if entry is mapping and entry.score is not none else 0 %}
+    <article class="review-item admin-review">
+      <div class="review-item__head">
+        <span class="review-item__mark {{ 'wait' if q.kind == 'essay' else 'ok' if auto_score else 'bad' }}">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'hourglass' if q.kind == 'essay' else 'check' if auto_score else 'x' }}"/></svg>
+        </span>
+        <div class="review-item__q">
+          <span class="tiny faint">سؤال {{ loop.index }} · {{ q.kind|kind_ar }} · {{ q.points|round|int }} درجات</span><br>
+          {{ q.text }}
+        </div>
+        <span class="status-dot {{ 'status-dot--wait' if q.kind == 'essay' else 'status-dot--ok' if auto_score else 'status-dot--bad' }}">
+          {{ 'يدوي' if q.kind == 'essay' else 'تلقائي' }}
+        </span>
+      </div>
+
+      <div class="review-answer">
+        <b>إجابة الطالب</b>
+        {% if q.kind == 'mcq' %}
+          {% set picked = answer if answer is sequence and answer is not string else ([answer] if answer not in (none, '') else []) %}
+          {% for item in picked %}
+            <span class="answer-chip">{{ q.options_list[item|int] if item|int < q.options_list|length else item }}</span>
+          {% else %}لم يجب{% endfor %}
+        {% elif q.kind == 'truefalse' %}
+          {{ 'صح' if answer|string|lower == 'true' else 'خطأ' if answer|string|lower == 'false' else 'لم يجب' }}
+        {% else %}
+          {{ answer if answer not in (none, '') else 'لم يجب' }}
+        {% endif %}
+      </div>
+
+      {% if q.kind in ['mcq', 'truefalse', 'short'] %}
+      <div class="review-answer" style="background:var(--accent-soft);color:var(--ink)">
+        <b>الإجابة النموذجية</b>
+        {% if q.kind == 'mcq' %}
+          {% for item in q.correct_list %}
+            <span class="answer-chip">{{ q.options_list[item|int] if item|int < q.options_list|length else item }}</span>
+          {% endfor %}
+        {% elif q.kind == 'truefalse' %}
+          {{ 'صح' if q.correct_list and q.correct_list[0]|string|lower == 'true' else 'خطأ' }}
+        {% else %}
+          {{ q.correct_list|join(' · ') }}
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if q.explanation %}
+      <div class="review-note"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#bulb"/></svg> {{ q.explanation }}</div>
+      {% endif %}
+
+      <div class="grade-row">
+        {% if q.kind == 'essay' %}
+        <label class="grade-input">
+          <span>درجة السؤال المقالي</span>
+          <input class="input" type="number" name="score_{{ q.id }}" value="{{ auto_score|round(1) }}" min="0" max="{{ q.points }}" step="0.5">
+          <small>من {{ q.points|round|int }}</small>
+        </label>
+        {% else %}
+        <div class="grade-auto">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#robot"/></svg>
+          صُحّح تلقائيًا: <b>{{ auto_score|round(1) }}</b> من {{ q.points|round|int }}
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="admin-panel" style="margin-top:18px">
+    <div class="admin-panel__head"><h2>ملاحظة للطالب</h2><span>تظهر مع النتيجة</span></div>
+    <textarea class="textarea" name="feedback" rows="3" placeholder="ملاحظة تشجيعية أو توضيح لما يحتاج مراجعة…">{{ attempt.feedback or '' }}</textarea>
+  </div>
+
+  <div class="builder-foot" style="margin-top:18px">
+    <span class="small muted"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg> بعد الاعتماد تصبح النتيجة نهائية وتظهر للطالب وولي الأمر.</span>
+    <div class="hstack">
+      <a class="btn btn--ghost" href="/admin/attempts">إلغاء</a>
+      <button class="btn btn--primary" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#circle-check"/></svg> اعتماد التصحيح</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

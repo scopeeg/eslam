@@ -1,0 +1,76 @@
+{% extends "admin/base.html" %}
+{% block title %}الاختبارات{% endblock %}
+{% block page_title %}الاختبارات{% endblock %}
+{% block page_actions %}
+<a class="btn btn--primary btn--sm" href="/admin/exams/new"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> اختبار جديد</a>
+{% endblock %}
+
+{% macro icon(name) %}<svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ name }}"/></svg>{% endmacro %}
+
+{% block content %}
+{% include "admin/_exam_tabs.html" %}
+
+<div data-results data-initial-state="{{ status }}">
+  <div class="students-tools results-tools">
+    <div class="input-group students-tools__search">
+      {{ icon('search') }}
+      <input class="input" type="search" data-result-search placeholder="ابحث باسم الطالب أو رقم الهاتف أو الاختبار…" aria-label="بحث في النتائج" autocomplete="off">
+    </div>
+    <select class="select" data-result-stage aria-label="المرحلة">
+      <option value="">كل المراحل</option>
+      {% for stage in stages %}<option value="{{ stage.id }}">{{ stage.name }}</option>{% endfor %}
+    </select>
+    <select class="select" data-result-exam aria-label="الاختبار">
+      <option value="">كل الاختبارات</option>
+      {% for g_ in groups %}<option value="{{ g_.id }}">{{ g_.title }}</option>{% endfor %}
+    </select>
+  </div>
+
+  <div class="students-tabs" role="group" aria-label="حالة النتيجة">
+    {% for key, label, n in [('', 'الكل', total), ('pending', 'تنتظر التصحيح', counts.pending), ('passed', 'ناجح', counts.passed), ('failed', 'يحتاج مراجعة', counts.failed)] %}
+    <button type="button" class="students-tab" data-result-state="{{ key }}">{{ label }} <b>{{ n }}</b></button>
+    {% endfor %}
+    <span class="students-count" data-result-count aria-live="polite"></span>
+  </div>
+
+  <div class="results-groups">
+    {% for g_ in groups %}
+    <details class="result-group" data-result-group data-exam="{{ g_.id }}" data-stage="{{ g_.stage_id }}" data-title="{{ g_.title }}" {{ 'open' if g_.pending or loop.first }}>
+      <summary>
+        <span class="result-group__title">
+          <b>{{ g_.title }}</b>
+          <span>{{ g_.stage_name }}</span>
+        </span>
+        <span class="result-group__stats">
+          <span>الطلاب <b>{{ g_.students }}</b></span>
+          <span>المتوسط <b dir="ltr">{{ g_.average ~ '%' if g_.average is not none else '—' }}</b></span>
+          <span>الناجحة <b>{{ g_.passed }} من {{ g_.graded }}</b></span>
+          {% if g_.pending %}<span class="tag tag--gold">تنتظر التصحيح: {{ g_.pending }}</span>{% endif %}
+        </span>
+        {{ icon('chevron-down') }}
+      </summary>
+      <div class="result-list">
+        {% for a in g_.attempts %}
+        <div class="result-row" data-result-row data-state="{{ a.state }}" data-name="{{ a.name }}" data-user="{{ a.username }}" data-phones="{{ a.search_phones }}">
+          <div class="result-row__who">
+            <span class="avatar avatar--sm" data-p="{{ a.avatar or 'emerald' }}">{{ a.name|initial }}</span>
+            <div><b>{{ a.name }}</b><bdi dir="ltr">{{ a.phone|phone if a.phone else '@' ~ a.username }}</bdi></div>
+          </div>
+          <div class="result-row__meta"><span>المحاولة {{ a.number }}</span><span>{{ (a.submitted_at or a.started_at)|ago }}</span></div>
+          <div class="result-row__score">
+            <b>{{ a.score|round|int }} من {{ a.total|round|int }}</b>
+            <span class="score-pill {{ 'score-pill--wait' if a.state == 'pending' }}">{{ a.pct }}%</span>
+          </div>
+          <span class="status-dot status-dot--{{ {'pending':'wait','passed':'ok','failed':'bad'}[a.state] }}">{{ {'pending':'قيد التصحيح','passed':'ناجح','failed':'يحتاج مراجعة'}[a.state] }}</span>
+          <a class="btn btn--sm {{ 'btn--primary' if a.state == 'pending' else 'btn--soft' }}" href="/admin/attempt/{{ a.id }}">{{ 'تصحيح' if a.state == 'pending' else 'مراجعة' }} {{ icon('chevron-left') }}</a>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+  <div class="admin-panel students-empty" data-result-empty {{ 'hidden' if groups }}>
+    {{ 'لا توجد نتائج مطابقة.' if groups else 'لم يسلّم أي طالب اختبارًا بعد.' }}
+  </div>
+</div>
+{% endblock %}

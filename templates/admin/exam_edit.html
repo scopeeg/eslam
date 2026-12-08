@@ -1,0 +1,84 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'تحرير الاختبار' if exam else 'اختبار جديد' }}{% endblock %}
+{% block page_title %}{{ 'تحرير الاختبار' if exam else 'اختبار جديد' }}{% endblock %}
+{% block page_actions %}
+<a class="btn btn--ghost btn--sm" href="/admin/exams"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-right"/></svg> رجوع</a>
+<button class="btn btn--primary btn--sm" type="submit" form="exam-form"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#device-floppy"/></svg> حفظ الاختبار</button>
+{% endblock %}
+
+{% block content %}
+<form id="exam-form" method="post" action="/admin/exams/save">
+  <input type="hidden" name="id" value="{{ exam.id if exam else '' }}">
+  <input type="hidden" name="questions" id="questions-json" value="[]">
+
+  <div class="exam-editor">
+    <aside class="exam-editor__side">
+      <div class="admin-panel">
+        <div class="admin-panel__head"><h2>بيانات الاختبار</h2></div>
+        <div class="field"><label>عنوان الاختبار</label><input class="input" name="title" required value="{{ exam.title if exam else '' }}" placeholder="اختبار الوحدة الأولى"></div>
+        <div class="field mt-2"><label>المرحلة</label>
+          <select class="select" name="stage_id" id="exam-stage" required>
+            {% for stage in stages %}<option value="{{ stage.id }}" {{ 'selected' if exam and exam.stage_id == stage.id }}>{{ stage.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field mt-2"><label>الوحدة (اختياري)</label>
+          <select class="select" name="unit_id" id="exam-unit">
+            <option value="">عام — بدون وحدة</option>
+            {% for unit in units %}<option value="{{ unit.id }}" data-stage="{{ unit.stage_id }}" {{ 'selected' if exam and exam.unit_id == unit.id }}>{{ unit.stage_name }} · {{ unit.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field mt-2"><label>الوصف</label><textarea class="textarea" name="description" rows="3" placeholder="ماذا يقيس هذا الاختبار؟">{{ exam.description if exam else '' }}</textarea></div>
+        <div class="form-grid mt-2">
+          <div class="field"><label>المدة (دقيقة)</label><input class="input" type="number" name="duration_min" min="1" value="{{ exam.duration_min if exam else 12 }}"></div>
+          <div class="field"><label>عدد المحاولات</label><input class="input" type="number" name="max_attempts" min="1" value="{{ exam.max_attempts if exam else 2 }}"></div>
+          <div class="field"><label>درجة النجاح %</label><input class="input" type="number" name="pass_score" min="0" max="100" value="{{ exam.pass_score if exam else 60 }}"></div>
+          <div class="field" style="justify-content:flex-end"><label class="check"><input type="checkbox" name="is_published" {{ 'checked' if not exam or exam.is_published }}> منشور للطلاب</label></div>
+        </div>
+      </div>
+
+      <div class="admin-panel exam-editor__summary">
+        <div class="admin-panel__head"><h2>ملخص سريع</h2></div>
+        <div class="summary-row"><span>عدد الأسئلة</span><b data-summary-count>0</b></div>
+        <div class="summary-row"><span>مجموع الدرجات</span><b data-summary-points>0</b></div>
+        <div class="summary-row"><span>المدة</span><b>{{ (exam.duration_min if exam else 12) }} دقيقة</b></div>
+        <div class="summary-row"><span>درجة النجاح</span><b>{{ (exam.pass_score if exam else 60) }}%</b></div>
+        <div class="exam-editor__hint"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg> تعديل أسئلة اختبار له محاولات سابقة قد يؤثر على مراجعة الإجابات القديمة.</div>
+      </div>
+    </aside>
+
+    <section class="exam-editor__main">
+      <div class="builder-head">
+        <div>
+          <h2>الأسئلة</h2>
+          <p>أضف الأسئلة ثم رتّبها بالترتيب الذي سيظهر للطالب.</p>
+        </div>
+        <div class="hstack">
+          <button class="btn btn--soft btn--sm" type="button" data-add-kind="mcq"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#list-check"/></svg> اختيار متعدد</button>
+          <button class="btn btn--soft btn--sm" type="button" data-add-kind="truefalse"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#toggle-left"/></svg> صح وخطأ</button>
+          <button class="btn btn--soft btn--sm" type="button" data-add-kind="short"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#writing"/></svg> نص قصير</button>
+          <button class="btn btn--soft btn--sm" type="button" data-add-kind="essay"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg> مقالي</button>
+        </div>
+      </div>
+
+      <div class="builder" id="question-builder"></div>
+
+      <div class="builder-empty" id="builder-empty" hidden>
+        <div class="empty__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#list-details"/></svg></div>
+        <h3>لا توجد أسئلة بعد</h3>
+        <p>اختر نوع السؤال من الأعلى لتبدأ البناء.</p>
+      </div>
+
+      <div class="builder-foot">
+        <span class="small muted"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg> السؤال الموضوعي يُصحَّح تلقائيًا، والمقالي يراجعه المعلم.</span>
+        <button class="btn btn--primary" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#device-floppy"/></svg> حفظ الاختبار</button>
+      </div>
+    </section>
+  </div>
+</form>
+
+<script type="application/json" id="initial-questions">{{ questions|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/exam-builder.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "admin/base.html" %}
+{% block title %}الطلاب{% endblock %}
+{% block page_title %}الطلاب{% endblock %}
+{% block page_actions %}
+<a class="btn btn--soft btn--sm" href="/admin/cards"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#certificate"/></svg> بطاقات الطلاب</a>
+<button class="btn btn--primary btn--sm" type="button" data-dialog-open="#student-dialog"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-plus"/></svg> طالب جديد</button>
+{% endblock %}
+
+{% macro icon(name) %}<svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ name }}"/></svg>{% endmacro %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <h1>حسابات الطلاب</h1>
+    <p>ابحث بالاسم أو برقم هاتف الطالب أو ولي الأمر. حدّد نوع كل طالب (سنتر / أونلاين) لأن شاشة الدخول صارت بتبويبين منفصلين.</p>
+  </div>
+</div>
+
+{% if wa_manual %}
+<section class="admin-panel wa-manual" role="alert">
+  <div>
+    <b>أرسل كلمة سر ولي أمر {{ wa_manual.name }}</b>
+    <p>{{ wa_manual.error }} كلمة السر <code dir="ltr">{{ wa_manual.password }}</code> للرقم <bdi dir="ltr">{{ wa_manual.phone }}</bdi> — تظهر هذه المرة فقط.</p>
+  </div>
+  <a class="btn btn--primary btn--sm" href="{{ wa_manual.link }}" target="_blank" rel="noopener noreferrer" data-no-spa>{{ icon('send') }} إرسال عبر واتساب</a>
+</section>
+{% endif %}
+
+{% if not wa_on %}
+<p class="wa-note">{{ icon('info-circle') }} الإرسال التلقائي على واتساب غير مفعّل بعد. <a class="link" href="/admin/settings">فعّله من الإعدادات</a></p>
+{% endif %}
+
+<div data-students>
+  <div class="students-tools">
+    <div class="input-group students-tools__search">
+      {{ icon('search') }}
+      <input class="input" type="search" data-student-search placeholder="ابحث باسم الطالب أو رقم الهاتف…" aria-label="بحث عن طالب" autocomplete="off">
+    </div>
+    <select class="select" data-student-stage aria-label="المرحلة">
+      <option value="">كل المراحل</option>
+      {% for stage in stages %}<option value="{{ stage.id }}">{{ stage.name }}</option>{% endfor %}
+    </select>
+    <select class="select" data-student-type aria-label="نوع الطالب">
+      <option value="">كل الأنواع</option>
+      <option value="center">سنتر ({{ type_counts.center }})</option>
+      <option value="online">أونلاين ({{ type_counts.online }})</option>
+    </select>
+    <select class="select" data-student-sort aria-label="الترتيب">
+      <option value="default">الترتيب الافتراضي</option>
+      <option value="name">الاسم</option>
+      <option value="newest">الأحدث تسجيلًا</option>
+      <option value="minutes">الأكثر مشاهدة</option>
+    </select>
+  </div>
+
+  <div class="students-tabs" role="group" aria-label="حالة الحساب">
+    <button type="button" class="students-tab is-active" data-student-state="" aria-pressed="true">الكل <b>{{ students|length }}</b></button>
+    <button type="button" class="students-tab" data-student-state="pending" aria-pressed="false">بانتظار الموافقة <b>{{ counts.pending }}</b></button>
+    <button type="button" class="students-tab" data-student-state="active" aria-pressed="false">نشط <b>{{ counts.active }}</b></button>
+    <button type="button" class="students-tab" data-student-state="off" aria-pressed="false">معطّل <b>{{ counts.off }}</b></button>
+    <span class="students-count" data-student-count aria-live="polite"></span>
+  </div>
+
+  <div class="students-list" data-student-list>
+    {% for s in students %}
+    <article class="student-row student-row--{{ s.state }}" data-student-row
+             data-index="{{ loop.index0 }}" data-name="{{ s.name }}" data-user="{{ s.username }}"
+             data-phones="{{ s.search_phones }}" data-stage="{{ s.stage_id or '' }}" data-state="{{ s.state }}"
+             data-type="{{ s.student_type or 'online' }}"
+             data-created="{{ s.created_at }}" data-minutes="{{ s.minutes }}">
+      <div class="student-row__who">
+        <span class="avatar avatar--sm" data-p="{{ s.avatar or 'emerald' }}">{{ s.name|initial }}</span>
+        <div>
+          <b>{{ s.name }}</b>
+          <span>{{ s.stage_name or 'بلا مرحلة' }}</span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:3px">
+            <span class="tag {{ 'tag--accent' if s.student_type == 'center' }}">{{ 'سنتر' if s.student_type == 'center' else 'أونلاين' }}</span>
+            <span class="status-dot status-dot--{{ {'pending':'wait','active':'ok','off':'bad'}[s.state] }}">{{ {'pending':'بانتظار الموافقة','active':'نشط','off':'معطّل'}[s.state] }}</span>
+          </span>
+        </div>
+      </div>
+
+      <dl class="student-row__phones">
+        <div><dt>الطالب</dt><dd>{% if s.phone %}<a href="tel:+{{ s.phone }}" dir="ltr" data-no-spa>{{ s.phone|phone }}</a>{% else %}<bdi dir="ltr">@{{ s.username }}</bdi>{% endif %}</dd></div>
+        <div><dt>ولي الأمر</dt><dd>{% if s.parent_phone %}<a href="https://wa.me/{{ s.parent_phone }}" target="_blank" rel="noopener noreferrer" dir="ltr" data-no-spa title="فتح محادثة واتساب">{{ s.parent_phone|phone }}</a>{% else %}<span class="muted">غير مسجّل</span>{% endif %}</dd></div>
+      </dl>
+
+      <div class="student-row__stats">
+        {% if s.state == 'pending' %}
+        <span>طلب {{ s.created_at|ago }}</span>
+        {% else %}
+        <span>{{ s.minutes }} دقيقة · {{ s.completed }} درس</span>
+        <span>{{ 'آخر دخول ' ~ (s.last_login|ago) if s.last_login else 'لم يدخل بعد' }}</span>
+        {% if s.wa_status == 'sent' %}<span class="status-dot status-dot--ok">أُرسلت كلمة السر</span>
+        {% elif s.wa_status == 'failed' %}<span class="status-dot status-dot--bad" title="{{ s.wa_error }}">فشل إرسال واتساب</span>
+        {% elif s.wa_status == 'manual' %}<span class="status-dot status-dot--wait">إرسال يدوي</span>
+        {% elif not s.parent_password_hash %}<span class="status-dot">ولي الأمر غير مفعّل</span>{% endif %}
+        {% endif %}
+      </div>
+
+      <div class="student-row__acts">
+        {% if s.state == 'pending' %}
+        <form method="post" action="/admin/students/{{ s.id }}/approve">
+          <button class="btn btn--primary btn--sm" type="submit">{{ icon('user-check') }} قبول</button>
+        </form>
+        <form method="post" action="/admin/students/{{ s.id }}/reject" data-confirm="رفض طلب {{ s.name }} وحذفه نهائيًا؟">
+          <button class="btn btn--ghost btn--sm" type="submit">{{ icon('user-x') }} رفض</button>
+        </form>
+        {% endif %}
+        <button class="icon-btn" type="button" title="تعديل البيانات" aria-label="تعديل بيانات {{ s.name }}"
+                data-dialog-open="#edit-dialog" data-edit-student="{{ s.id }}"
+                data-field-name="{{ s.name }}" data-field-phone="{{ s.phone|phone }}"
+                data-field-parent_phone="{{ s.parent_phone|phone }}" data-field-stage_id="{{ s.stage_id or '' }}"
+                data-field-student_type="{{ s.student_type or 'online' }}">{{ icon('edit') }}</button>
+        <a class="icon-btn" href="/admin/cards/print?ids={{ s.id }}&copies=1" target="_blank" rel="noopener"
+           title="طباعة بطاقة الطالب" aria-label="طباعة بطاقة {{ s.name }}" data-no-spa>{{ icon('printer') }}</a>
+        {% if s.state != 'pending' %}
+        <form method="post" action="/admin/students/{{ s.id }}/parent-password" data-confirm="إنشاء كلمة سر جديدة لولي أمر {{ s.name }} وإرسالها على واتساب؟ ستتوقف الكلمة القديمة.">
+          <button class="icon-btn" type="submit" title="كلمة سر جديدة لولي الأمر وإرسالها" aria-label="إرسال كلمة سر ولي الأمر">{{ icon('send') }}</button>
+        </form>
+        <form method="post" action="/admin/students/{{ s.id }}/preview">
+          <button class="icon-btn" type="submit" title="معاينة كطالب" aria-label="معاينة كطالب" {{ 'disabled' if s.state == 'off' }}>{{ icon('eye') }}</button>
+        </form>
+        <form method="post" action="/admin/students/{{ s.id }}/end-session" data-confirm="إنهاء كل جلسات {{ s.name }}؟ سيُسجَّل خروجه من أي جهاز ويمكنه الدخول من جهاز جديد.">
+          <button class="icon-btn" type="submit" title="إنهاء جلسات الطالب (تحرير الحساب)" aria-label="إنهاء جلسات {{ s.name }}">{{ icon('logout') }}</button>
+        </form>
+        <form method="post" action="/admin/students/{{ s.id }}/toggle">
+          <button class="icon-btn" type="submit" title="{{ 'تعطيل الحساب' if s.is_active else 'تفعيل الحساب' }}" aria-label="{{ 'تعطيل الحساب' if s.is_active else 'تفعيل الحساب' }}" style="color:{{ 'var(--danger)' if s.is_active else 'var(--accent)' }}">{{ icon('user-off' if s.is_active else 'user-check') }}</button>
+        </form>
+        <form method="post" action="/admin/students/{{ s.id }}/delete" data-confirm="حذف الطالب {{ s.name }} نهائيًا؟ ستُحذف نتائج اختباراته وسجل مشاهدته وحساب ولي الأمر، ولا يمكن التراجع.">
+          <button class="icon-btn" type="submit" title="حذف الطالب" aria-label="حذف الطالب {{ s.name }}" style="color:var(--danger)">{{ icon('trash') }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="admin-panel students-empty" data-student-empty {{ 'hidden' if students }}>
+    {{ 'لا توجد نتائج مطابقة.' if students else 'لا يوجد طلاب بعد.' }}
+  </div>
+</div>
+
+{% for dialog_id, title, hint, action, is_new in [
+  ('student-dialog', 'إضافة طالب', 'تُنشأ كلمة سر ولي الأمر تلقائيًا، ويُصدر النظام بطاقة دخول (QR + باركود) للطالب.', '/admin/students', true),
+  ('edit-dialog', 'تعديل بيانات الطالب', 'تغيير رقم ولي الأمر يرسل له كلمة سر جديدة.', '', false)] %}
+<dialog class="modal" id="{{ dialog_id }}">
+  <form class="modal__card" method="post" action="{{ action }}">
+    <div class="modal__head">
+      <div><h2>{{ title }}</h2><p>{{ hint }}</p></div>
+      <button class="icon-btn" type="button" data-dialog-close aria-label="إغلاق">{{ icon('x') }}</button>
+    </div>
+    <div class="form-grid">
+      <div class="field full"><label>اسم الطالب</label><input class="input" name="name" required placeholder="مثال: أحمد محمود"></div>
+      <div class="field"><label>رقم هاتف الطالب</label><input class="input" name="phone" type="tel" dir="ltr" autocomplete="off" placeholder="01012345678" {{ 'required' if is_new }}></div>
+      <div class="field"><label>رقم هاتف ولي الأمر</label><input class="input" name="parent_phone" type="tel" dir="ltr" autocomplete="off" placeholder="01112345678" {{ 'required' if is_new }}></div>
+      <div class="field"><label>المرحلة</label>
+        <select class="select" name="stage_id" required>
+          {% for stage in stages %}<option value="{{ stage.id }}">{{ stage.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>نوع الطالب</label>
+        <select class="select" name="student_type">
+          <option value="online" selected>طالب أونلاين</option>
+          <option value="center">طالب سنتر</option>
+        </select>
+      </div>
+      <div class="field"><label>{{ 'كلمة سر الطالب' if is_new else 'كلمة سر جديدة للطالب' }}</label><input class="input" name="password" type="password" minlength="4" autocomplete="new-password" placeholder="{{ '4 أحرف على الأقل' if is_new else 'اتركها فارغة للإبقاء' }}" {{ 'required' if is_new }}></div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" data-dialog-close>إلغاء</button>
+      <button class="btn btn--primary" type="submit">{{ icon('check') }} {{ 'إنشاء الحساب' if is_new else 'حفظ' }}</button>
+    </div>
+  </form>
+</dialog>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,194 @@
+{% from "_macros.html" import cover, book %}
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04281c">
+  <title>إسلام في الأحياء · منهج الأحياء بلمسة مختلفة</title>
+  <meta name="description" content="مكتبة أحياء رقمية احترافية: دروس مصوّرة، مذكرات PDF، اختبارات بأربعة أنواع أسئلة، ومتابعة مستقلة لولي الأمر.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e7c5a'/%3E%3Cpath d='M22 12c12 8 12 32 0 40M42 12c-12 8-12 32 0 40M25 24h14M25 40h14' fill='none' stroke='%23d9ffe9' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ib-theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
+        as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{{ static_url('vendor/tabler-icons.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+</head>
+<body class="landing-body">
+  <header class="landing-nav">
+    <div class="wrap landing-nav__in">
+      <a class="brand" href="/">
+        <span class="brand__mark"><i class="ti ti-dna-2"></i></span>
+        <span class="brand__text">
+          <span class="brand__name">إسلام في الأحياء</span>
+          <span class="brand__sub">{{ tagline }}</span>
+        </span>
+      </a>
+      <nav class="landing-nav__links">
+        <a href="#features">المميزات</a>
+        <a href="#library">من المكتبة</a>
+        <a href="#how">كيف يعمل</a>
+      </nav>
+      <span class="topbar__spacer"></span>
+      <a class="btn btn--soft btn--sm" href="/login"><i class="ti ti-login-2"></i> تسجيل الدخول</a>
+      <a class="btn btn--ghost btn--sm" href="/register"><i class="ti ti-user-plus"></i> حساب جديد</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="landing-hero">
+      <div class="wrap landing-hero__in">
+        <div>
+          <span class="eyebrow"><i class="ti ti-sparkles"></i> منصة الأستاذ إسلام لمادة الأحياء</span>
+          <h1>افهم الحياة.<br><em>درسًا بعد درس.</em></h1>
+          <p>مكتبة رقمية مرتبة على طراز أفضل المكتبات: فيديوهات قصيرة، مذكرات PDF، واختبارات تقيس الفهم فعلًا — مع مساحة مستقلة لولي الأمر يتابع منها كل دقيقة ونتيجة.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="/login"><i class="ti ti-books"></i> ادخل مكتبتك</a>
+            <a class="btn btn--soft btn--lg" href="#features"><i class="ti ti-arrow-down"></i> اكتشف المميزات</a>
+          </div>
+          <div class="hero__meta">
+            <div><b>{{ stats.lessons }}</b><span>درسًا مصوّرًا</span></div>
+            <div><b>{{ stats.stages }}</b><span>مراحل دراسية</span></div>
+            <div><b>{{ stats.students }}</b><span>طالبًا في المكتبة</span></div>
+            <div><b>{{ stats.minutes|mins }}</b><span>وقت مشاهدة مسجّل</span></div>
+          </div>
+        </div>
+        <div class="landing-art">
+          {% for item in showcase %}
+            {{ cover(item, 'cover-big') }}
+          {% endfor %}
+          <div class="float-note">
+            <i class="ti ti-certificate"></i>
+            <div>
+              <b>الأستاذ إسلام</b>
+              <span>شرح مبسّط · متابعة حقيقية لكل طالب</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="landing-stats">
+        <div><b>{{ stats.lessons }}</b><span>درسًا مصوّرًا</span></div>
+        <div><b>{{ stats.students }}</b><span>طالبًا مسجّلًا</span></div>
+        <div><b>{{ stats.stages }}</b><span>مراحل تعليمية</span></div>
+        <div><b>{{ stats.minutes|mins }}</b><span>دقائق مشاهدة</span></div>
+      </div>
+    </div>
+
+    <section class="landing-section" id="features">
+      <div class="wrap">
+        <div class="landing-head">
+          <span class="eyebrow"><i class="ti ti-layout-grid"></i> كل ما تحتاجه في مكان واحد</span>
+          <h2 style="margin-top:14px">مكتبة تشبه أفضل التطبيقات،<br>ومحتوى يفهمه الطالب</h2>
+          <p>صُممت الواجهة لتُبعد التشتيت: كتب مرتبة على رفوف، مشغّل هادئ، وتقدم واضح. والمحتوى مقسّم على المراحل والوحدات حتى يصل الطالب إلى درسه في ثوانٍ.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature feature--wide">
+            <span class="feature__icon"><i class="ti ti-player-play"></i></span>
+            <div>
+              <h3>دروس مصوّرة بترتيب منهجي</h3>
+              <p>كل وحدة رفّ مستقل، وكل درس غلاف يعرفك مكانك. يحفظ التطبيق مكان توقفك تلقائيًا، ويكمل من حيث توقفت في أي جهاز.</p>
+            </div>
+          </article>
+          <article class="feature">
+            <span class="feature__icon stat__icon--gold"><i class="ti ti-file-text"></i></span>
+            <h3>مكتبة PDF</h3>
+            <p>ملخصات وأوراق عمل وبنوك أسئلة، مع تحكم في السماح بالتحميل لكل ملف.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__icon stat__icon--violet"><i class="ti ti-list-check"></i></span>
+            <h3>أربعة أنواع أسئلة</h3>
+            <p>اختيار من متعدد، صح وخطأ، كتابة قصيرة، ومقالي — تصحيح تلقائي للموضوعي ويدوي للمقالي.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__icon stat__icon--rose"><i class="ti ti-shield-lock"></i></span>
+            <h3>منطقة ولي الأمر</h3>
+            <p>بوابة مستقلة بكلمة سر خاصة تعرض وقت المشاهدة والنتائج والتقدم دون الدخول لحساب الطالب.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__icon"><i class="ti ti-chart-histogram"></i></span>
+            <h3>تقارير ومتابعة</h3>
+            <p>لوحة للمعلم فيها نشاط الطلاب، الدروس الأكثر مشاهدة، المحاولات التي تنتظر التصحيح، وتصدير CSV.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__icon stat__icon--violet"><i class="ti ti-device-mobile"></i></span>
+            <h3>مريح على كل شاشة</h3>
+            <p>تصميم عربي RTL متجاوب مع الوضع الليلي، وحركات هادئة تحترم تقليل الحركة.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section landing-section--tint" id="library">
+      <div class="wrap">
+        <div class="between" style="align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:36px">
+          <div class="landing-head" style="margin-bottom:0">
+            <span class="eyebrow"><i class="ti ti-books"></i> من داخل المكتبة</span>
+            <h2 style="margin-top:14px">أغلفة تحب تفتحها</h2>
+            <p>كل درس له غلاف بلون وحدته وأيقونتها، وشارة تقدمك. تصفّح المكتبة كأنك تختار كتابًا من رفّك.</p>
+          </div>
+          <a class="btn btn--soft" href="/login"><i class="ti ti-arrow-left"></i> افتح المكتبة كاملة</a>
+        </div>
+        <div class="book-grid">
+          {% for item in showcase %}{{ book(item) }}{% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" id="how">
+      <div class="wrap">
+        <div class="landing-head">
+          <span class="eyebrow"><i class="ti ti-route"></i> ثلاث خطوات فقط</span>
+          <h2 style="margin-top:14px">من أول دخول إلى نتيجة موثّقة</h2>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <h3>سجّل الدخول بحسابك</h3>
+            <p>حساب الطالب يفتح مكتبة مرحلته فقط، فلا يرى إلا ما يخصه من دروس وملفات واختبارات.</p>
+          </article>
+          <article class="step">
+            <h3>شاهد وتعلّم</h3>
+            <p>اختر درسًا، شاهد بتركيز، حمّل المذكرة المرافقة، ثم أكمل الدرس ليُحسب تقدمك.</p>
+          </article>
+          <article class="step">
+            <h3>اختبر وأراجع</h3>
+            <p>ابدأ الاختبار، سلّم إجابتك، وشاهد التصحيح فورًا. ولي الأمر يرى النتيجة من بوابته الخاصة.</p>
+          </article>
+        </div>
+
+        <div class="cta-band" style="margin-top:60px">
+          <div>
+            <h2>جاهز تبدأ رحلتك في علم الحياة؟</h2>
+            <p>المكتبة جاهزة، والدروس مرتبة، ومكانك محفوظ. كل ما تحتاجه خطوة واحدة.</p>
+          </div>
+          <a class="btn btn--primary btn--lg" href="/login"><i class="ti ti-login-2"></i> ابدأ الآن</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap landing-footer">
+      <span>© {{ now_year }} إسلام في الأحياء · كل الحقوق محفوظة</span>
+      <span style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <a href="/login">دخول الطلاب</a>
+        <span>·</span>
+        <span>صُمم ليكون هادئًا وواضحًا</span>
+      </span>
+    </div>
+  </footer>
+
+  <script src="{{ static_url('js/app.js') }}" defer></script>
+  {% include "_pwa.html" %}
+</body>
+</html>

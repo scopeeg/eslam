@@ -1,0 +1,75 @@
+{% extends "admin/base.html" %}
+{% block title %}الإعدادات{% endblock %}
+{% block page_title %}الإعدادات{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <h1>إعدادات النظام</h1>
+    <p>بيانات حساب المعلم، أمان النظام، ونسخة احتياطية من قاعدة البيانات.</p>
+  </div>
+  <a class="btn btn--soft btn--sm" href="/admin/backup"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#database-export"/></svg> تنزيل نسخة احتياطية</a>
+</div>
+
+<div class="admin-grid admin-grid--equal">
+  <section class="admin-panel">
+    <div class="admin-panel__head"><h2>حساب المعلم</h2><span>يظهر داخل التطبيق</span></div>
+    <form method="post" action="/admin/settings/profile">
+      <div class="field"><label>الاسم المعروض</label><input class="input" name="name" value="{{ user.name }}" required></div>
+      <div class="field mt-2"><label>اسم المستخدم</label><input class="input" value="{{ user.username }}" disabled dir="ltr"></div>
+      <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ الاسم</button>
+    </form>
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel__head"><h2>أمان الحساب</h2><span>كلمة سر الأدمن</span></div>
+    <form method="post" action="/admin/settings/password">
+      <div class="field"><label>كلمة السر الحالية</label><input class="input" type="password" name="current_password" required autocomplete="current-password"></div>
+      <div class="field mt-2"><label>كلمة السر الجديدة</label><input class="input" type="password" name="new_password" minlength="6" required autocomplete="new-password" placeholder="6 أحرف على الأقل"></div>
+      <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg> تحديث كلمة السر</button>
+    </form>
+  </section>
+
+  <section class="admin-panel" id="whatsapp">
+    <div class="admin-panel__head"><h2>إرسال واتساب</h2><span>{{ 'الإرسال التلقائي مفعّل' if wa_on else 'غير مفعّل' }}</span></div>
+    <form method="post" action="/admin/settings/whatsapp">
+      <div class="field"><label>طريقة الإرسال</label>
+        <select class="select" name="wa_provider">
+          <option value="" {{ 'selected' if not wa.wa_provider }}>يدوي (زر يفتح واتساب برسالة جاهزة)</option>
+          <option value="ultramsg" {{ 'selected' if wa.wa_provider == 'ultramsg' }}>تلقائي عبر UltraMsg (ربط رقمك بمسح QR)</option>
+          <option value="meta" {{ 'selected' if wa.wa_provider == 'meta' }}>تلقائي عبر واتساب الرسمي (Meta Cloud API)</option>
+        </select>
+      </div>
+      <div class="field mt-2"><label>المفتاح (Token)</label><input class="input" type="password" name="wa_token" dir="ltr" autocomplete="new-password" placeholder="{{ 'محفوظ — اتركه فارغًا للإبقاء' if wa.wa_token else 'من لوحة المزوّد' }}"></div>
+      <div class="field mt-2"><label>UltraMsg: رقم النسخة (Instance ID)</label><input class="input" name="wa_instance" value="{{ wa.wa_instance }}" dir="ltr" placeholder="instance12345"></div>
+      <div class="field mt-2"><label>Meta: معرّف رقم الهاتف (Phone number ID)</label><input class="input" name="wa_phone_id" value="{{ wa.wa_phone_id }}" dir="ltr"></div>
+      <div class="field mt-2"><label>Meta: اسم قالب المصادقة المعتمد</label><input class="input" name="wa_template" value="{{ wa.wa_template }}" dir="ltr" placeholder="parent_password"></div>
+      <div class="field mt-2"><label>Meta: لغة القالب</label><input class="input" name="wa_language" value="{{ wa.wa_language or 'ar' }}" dir="ltr"></div>
+      <div class="field mt-2"><label>رابط الموقع (للرسائل وQR بطاقات الطلاب)</label><input class="input" name="site_url" value="{{ wa.site_url }}" dir="ltr" placeholder="https://example.com"></div>
+      <div class="field mt-2"><label>رقم للتجربة (اختياري)</label><input class="input" name="test_phone" dir="ltr" inputmode="tel" placeholder="01012345678"></div>
+      <button class="btn btn--primary btn--sm" type="submit" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#check"/></svg> حفظ</button>
+    </form>
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel__head"><h2>معلومات النظام</h2><span>النسخة النهائية</span></div>
+    <div class="summary-row"><span>حجم قاعدة البيانات</span><b>{{ info.db_size }} كيلوبايت</b></div>
+    <div class="summary-row"><span>عدد ملفات PDF</span><b>{{ info.pdf_count }}</b></div>
+    <div class="summary-row"><span>مجلد البيانات</span><b style="font-size:10.5px;direction:ltr;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ info.data_dir }}</b></div>
+    <div class="summary-row"><span>إصدار التطبيق</span><b>1.0</b></div>
+    <a class="btn btn--soft btn--sm btn--block" href="/admin/backup" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg> تنزيل app.db</a>
+  </section>
+
+  <section class="admin-panel" style="background:linear-gradient(145deg,#07160f,#0b3b2b);color:#fff;border:0">
+    <svg class="ico" style="font-size:30px;opacity:.85" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-check"/></svg>
+    <h2 style="font-size:17px;margin-top:14px;color:#fff">نصائح للأمان</h2>
+    <ul class="settings-tips">
+      <li>غيّر كلمة سر الأدمن الافتراضية قبل الاستخدام الحقيقي.</li>
+      <li>استخدم كلمات سر مختلفة لكل طالب وولي أمر.</li>
+      <li>احتفظ بنسخة احتياطية دورية من قاعدة البيانات.</li>
+      <li>لا تشارك كلمة سر ولي الأمر مع الطالب.</li>
+    </ul>
+    <div class="small" style="color:rgba(255,255,255,.45);margin-top:14px">إسلام في الأحياء · v1.0 · {{ now_year }}</div>
+  </section>
+</div>
+{% endblock %}

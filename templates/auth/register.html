@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04281c">
+  <title>إنشاء حساب جديد · إسلام في الأحياء</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e7c5a'/%3E%3Cpath d='M22 12c12 8 12 32 0 40M42 12c-12 8-12 32 0 40M25 24h14M25 40h14' fill='none' stroke='%23d9ffe9' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>window.IB_STATIC_VERSION = {{ static_version|tojson }};</script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ib-theme');
+        var dark = saved === 'dark';  /* الافتراضي فاتح دائمًا؛ الداكن فقط إذا اختاره المستخدم بنفسه */
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
+        as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+</head>
+<body>
+  <div class="auth">
+    <aside class="auth__art">
+      <a class="auth__brand" href="/login">
+        <span class="brand__mark"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#dna-2"/></svg></span>
+        <span class="brand__text">
+          <b>إسلام في الأحياء</b>
+          <span class="brand__sub" style="color:rgba(255,255,255,.55)">{{ tagline }}</span>
+        </span>
+      </a>
+      <div class="auth__quote">
+        <h2>طلبك أوّل<br><em>خطوة للانضمام.</em></h2>
+        <p>أدخل بياناتك ليتمكن الأستاذ إسلام من مراجعة طلبك وتفعيل حسابك، ثم تصبح مكتبة الأحياء بين يديك.</p>
+      </div>
+      <div class="auth__foot"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-check"/></svg> يُفعّل الحساب بعد موافقة المعلم · بياناتك محفوظة</div>
+    </aside>
+
+    <section class="auth__panel">
+      <div class="auth__form">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-plus"/></svg> تسجيل طالب جديد</span>
+        <h1 style="margin-top:14px">إنشاء حساب</h1>
+        <p>املأ البيانات التالية، وسيصلك حسابك مفعّلًا بعد موافقة المشرف.</p>
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="toast toast--{{ category }}" style="margin-top:18px;position:static;animation:none">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'circle-check' if category == 'success' else 'alert-triangle' }}"/></svg>
+          <span>{{ message }}</span>
+        </div>
+        {% endfor %}
+
+        <form method="post" action="{{ url_for('register') }}">
+          <div class="field">
+            <label for="name">اسم الطالب</label>
+            <div class="input-group">
+              <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg>
+              <input class="input" id="name" name="name" value="{{ form.name or '' }}" required autofocus autocomplete="name" placeholder="مثال: أحمد محمود">
+            </div>
+          </div>
+          <div class="field">
+            <label for="phone">رقم هاتف الطالب</label>
+            <div class="input-group">
+              <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#phone"/></svg>
+              <input class="input" id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" value="{{ form.phone_raw or '' }}" required autocomplete="username" placeholder="01012345678">
+            </div>
+            <span class="tiny muted">ستسجّل الدخول بهذا الرقم.</span>
+          </div>
+          <div class="field">
+            <label for="parent_phone">رقم هاتف ولي الأمر (واتساب)</label>
+            <div class="input-group">
+              <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#message-circle"/></svg>
+              <input class="input" id="parent_phone" name="parent_phone" type="tel" inputmode="tel" dir="ltr" value="{{ form.parent_phone_raw or '' }}" required autocomplete="off" placeholder="01112345678">
+            </div>
+            <span class="tiny muted">تُرسل إليه كلمة سر المتابعة على واتساب بعد قبول الطلب.</span>
+          </div>
+          <div class="field">
+            <label for="stage_id">المرحلة الدراسية</label>
+            <select class="select" id="stage_id" name="stage_id" required>
+              <option value="">اختر المرحلة</option>
+              {% for stage in stages %}<option value="{{ stage.id }}" {{ 'selected' if form.stage_id == stage.id }}>{{ stage.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="student_type">طريقة الدراسة</label>
+            <select class="select" id="student_type" name="student_type" required>
+              <option value="online" {{ 'selected' if form.student_type != 'center' }}>طالب أونلاين — الدخول برقم الهاتف</option>
+              <option value="center" {{ 'selected' if form.student_type == 'center' }}>طالب سنتر — بطاقة دخول</option>
+            </select>
+            <span class="tiny muted">طالب السنتر يمكنه الدخول ببطاقة الباركود التي يستلمها من المعلم، وطالب الأونلاين برقم هاتفه.</span>
+          </div>
+          <div class="field">
+            <label for="password">كلمة سر الطالب</label>
+            <div class="input-group">
+              <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#lock"/></svg>
+              <input class="input" id="password" name="password" type="password" minlength="4" required autocomplete="new-password" placeholder="4 أحرف على الأقل" style="padding-left:44px">
+              <button class="icon-btn" type="button" data-toggle-password="#password" aria-label="إظهار كلمة السر"
+                      style="position:absolute;left:4px;top:50%;transform:translateY(-50%);width:36px;height:36px">
+                <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg>
+              </button>
+            </div>
+          </div>
+          <button class="btn btn--primary btn--lg" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#send"/></svg> إرسال الطلب</button>
+        </form>
+
+        <div class="auth__back">
+          <a href="/login"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#login-2"/></svg> لدي حساب بالفعل · تسجيل الدخول</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var field = document.querySelector(btn.getAttribute('data-toggle-password'));
+          if (!field) return;
+          var show = field.type === 'password';
+          field.type = show ? 'text' : 'password';
+          var use = btn.querySelector('use');
+          if (use) use.setAttribute('href', '/static/icons.svg?v={{ static_version }}#' + (show ? 'eye-off' : 'eye'));
+        });
+      });
+    })();
+  </script>
+  {% include "_pwa.html" %}
+</body>
+</html>

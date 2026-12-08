@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }}{% endblock %}
+
+{% block body_class %}page-lesson{% endblock %}
+
+{% block content %}
+<div class="lesson-breadcrumb">
+  {% if user.role == 'guest' %}
+  <span>{{ lesson.unit_title }}</span>
+  {% else %}
+  <a href="/library">المكتبة</a>
+  <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg>
+  <a href="/library">{{ lesson.unit_title }}</a>
+  {% endif %}
+  <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg>
+  <span>{{ lesson.title }}</span>
+</div>
+
+<div class="lesson-layout">
+  <div>
+    <div class="player-shell" data-player
+         data-kind="{{ source.kind }}" data-src="{{ source.src }}"
+         data-label="{{ source.label }}"
+         data-start="{{ watch.last_position if watch else 0 }}"
+         data-lesson="{{ lesson.id }}" data-duration="{{ lesson.duration }}"
+         data-percent="{{ percent }}">
+      {% if source.kind == 'file' %}
+      <video id="lesson-video" playsinline preload="none" disablepictureinpicture disableremoteplayback
+             controlslist="nodownload noremoteplayback noplaybackrate"></video>
+      <div class="player-shield" data-shield></div>
+      {% elif source.kind in ['youtube', 'vimeo'] %}
+      <div class="player-embed" data-embed></div>
+      <div class="player-shield" data-shield></div>
+      {% elif source.kind == 'iframe' %}
+      <div class="player-embed" data-embed></div>
+      {% if source.label == 'Google Drive' %}<div class="player-corner" aria-hidden="true"><svg class="ico"><use href="/static/icons.svg?v={{ static_version }}#dna-2"/></svg></div>{% endif %}
+      {% else %}
+      <div style="height:100%;display:grid;place-items:center;color:#9fb3a5;font-size:13px">لم يُضف فيديو لهذا الدرس بعد.</div>
+      {% endif %}
+
+      {% if source.kind != 'none' %}
+      <div class="player-cover" data-player-cover style="--c1:{{ lesson.color1 }};--c2:{{ lesson.color2 }}">
+        <span class="player-cover__badge"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg> {{ lesson.duration|dur }}</span>
+        <button class="player-cover__play" type="button" data-player-start aria-label="تشغيل">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg>
+        </button>
+        <div class="player-cover__text">
+          <b>{{ lesson.title }}</b>
+          <span>{{ lesson.unit_title }} · الأستاذ إسلام</span>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if source.kind in ['file', 'youtube', 'vimeo'] %}
+      <div class="player-controls" data-controls>
+        <div class="pc-bar" data-seek>
+          <div class="pc-bar__track"><div class="pc-bar__fill" data-progress></div></div>
+        </div>
+        <div class="pc-row">
+          <button class="pc-btn" data-play type="button" aria-label="تشغيل"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg></button>
+          <button class="pc-btn" data-skip="-10" type="button" aria-label="رجوع 10"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-back-up"/></svg></button>
+          <button class="pc-btn" data-skip="10" type="button" aria-label="تقدم 10"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-forward-up"/></svg></button>
+          <span class="pc-time" data-time>0:00 / {{ lesson.duration|dur }}</span>
+          <span class="pc-spacer"></span>
+          <select class="pc-select" data-speed aria-label="سرعة التشغيل">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>عادي</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button class="pc-btn" data-mute type="button" aria-label="كتم الصوت"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#volume"/></svg></button>
+          <button class="pc-btn" data-fullscreen type="button" aria-label="ملء الشاشة"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#maximize"/></svg></button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="lesson-head">
+      <div class="between" style="align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <div>
+          <span class="tag tag--accent"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ lesson.unit_icon }}"/></svg> {{ lesson.unit_title }}</span>
+          <h1 class="lesson-title" style="margin-top:12px">{{ lesson.title }}</h1>
+        </div>
+        <div class="ring" style="--p:{{ percent }};width:64px;height:64px;background:conic-gradient(var(--accent) calc(var(--p) * 1%), var(--bg-soft) 0)" data-lesson-ring>
+          <span data-ring-label>{{ percent }}%</span>
+        </div>
+      </div>
+      <div class="lesson-meta">
+        <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg> {{ lesson.duration|dur }}</span>
+        <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg> الأستاذ إسلام</span>
+        <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#calendar"/></svg> {{ lesson.created_at|day_ar }}</span>
+        <span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#eye"/></svg> {{ 'مكتمل' if watch and watch.completed else 'قيد المشاهدة' if percent else 'لم يبدأ' }}</span>
+      </div>
+      <div class="lesson-actions">
+        <button class="btn btn--primary" data-complete-lesson data-lesson-id="{{ lesson.id }}" type="button">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#circle-check"/></svg> {{ 'تم إكمال الدرس' if watch and watch.completed else 'تحديد كمكتمل' }}
+        </button>
+        {% if next_lesson %}
+        <a class="btn btn--soft" href="/lesson/{{ next_lesson.id }}">الدرس التالي <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#arrow-left"/></svg></a>
+        {% endif %}
+        <a class="btn btn--ghost" href="/pdfs"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg> مذكرات الوحدة</a>
+      </div>
+    </div>
+
+    <div class="lesson-body">
+      <div class="card lesson-card">
+        <h3><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#info-circle"/></svg> عن هذا الدرس</h3>
+        <p class="lesson-desc" data-desc>{{ lesson.description }}</p>
+        <button class="desc-more" type="button" data-desc-more>...المزيد</button>
+        {% if points and points|length > 1 %}
+        <div style="margin-top:22px">
+          <h4 class="small bold" style="margin-bottom:10px">محاور سريعة</h4>
+          <ul class="points-list">
+            {% for point in points[:4] %}<li>{{ point }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card lesson-card" style="background:var(--surface-2)">
+        <h3><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#bulb"/></svg> قبل أن تبدأ</h3>
+        <p class="small muted" style="line-height:1.9">شاهد الدرس كاملًا دون تخطٍ، ثم افتح المذكرة المرفقة واختبر نفسك في الاختبار. التطبيق يحفظ مكان توقفك تلقائيًا حتى تعود إليه في أي وقت.</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="lesson-side">
+    <div class="progress-card">
+      <div class="progress-card__row">
+        <div class="ring" style="--p:{{ percent }}" data-side-ring><span data-side-label>{{ percent }}%</span></div>
+        <div>
+          <b>تقدمك في الدرس</b>
+          <p data-side-text>{{ 'أكملت هذا الدرس، أحسنت!' if percent >= 100 else 'استمر… كل دقيقة تقربك من الفهم' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card side-card">
+      <h4>ملفات مساعدة</h4>
+      {% for item in attachments %}
+      <a class="attach-item" href="/pdf/{{ item.id }}" target="_blank" rel="noopener">
+        <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-text"/></svg>
+        <span>{{ item.title }}</span>
+        <svg class="ico" style="font-size:14px;color:var(--faint)" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg>
+      </a>
+      {% else %}
+      <p class="small muted">لا توجد ملفات لهذه المرحلة بعد.</p>
+      {% endfor %}
+      <a class="btn btn--soft btn--sm btn--block" href="/pdfs" style="margin-top:12px">كل الملفات</a>
+    </div>
+
+    {% if next_lesson %}
+    <a class="next-lesson" href="/lesson/{{ next_lesson.id }}">
+      <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-track-next"/></svg>
+      <div>
+        <small>الدرس التالي</small>
+        <b>{{ next_lesson.title }}</b>
+      </div>
+      <svg class="ico" style="margin-inline-start:auto" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg>
+    </a>
+    {% endif %}
+
+    <div class="card side-card" style="background:linear-gradient(145deg,#1d1b4b,#4c3a9e);color:#fff;border:0">
+      <svg class="ico" style="font-size:26px;opacity:.8" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg>
+      <h3 style="font-size:15px;margin-top:12px;color:#fff">جاهز للاختبار؟</h3>
+      <p class="small" style="color:rgba(255,255,255,.65);line-height:1.7;margin-top:6px">قِس فهمك للوحدة عبر اختبار قصير، وتظهر النتيجة لولي الأمر.</p>
+      <a class="btn btn--sm" href="/exams" style="background:#fff;color:#2a2360;margin-top:14px;width:100%">اذهب للاختبارات</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/player.js') }}" defer></script>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-desc-more]');
+  if (!b) return;
+  var card = b.closest('.lesson-card');
+  var open = card.classList.toggle('is-open');
+  b.textContent = open ? 'عرض أقل' : '...المزيد';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "admin/base.html" %}
+{% block title %}الاختبارات{% endblock %}
+{% block page_title %}الاختبارات{% endblock %}
+{% block page_actions %}
+<a class="btn btn--primary btn--sm" href="/admin/exams/new"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> اختبار جديد</a>
+{% endblock %}
+
+{% block content %}
+{% include "admin/_exam_tabs.html" %}
+<div class="admin-page-head">
+  <div>
+    <h1>بنك الاختبارات</h1>
+    <p>{{ exams|length }} اختبارًا. الأسئلة الموضوعية تُصحَّح تلقائيًا، والمقالية تنتظر اعتمادك.</p>
+  </div>
+  <a class="btn btn--soft btn--sm" href="/admin/attempts?status=pending"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#checklist"/></svg> نتائج تنتظر التصحيح</a>
+</div>
+
+{% if exams %}
+<div class="exam-admin-grid">
+  {% for exam in exams %}
+  <article class="exam-admin-card {{ 'is-draft' if not exam.is_published }}">
+    <div class="exam-admin-card__top">
+      <span class="unit-dot" style="background:linear-gradient(145deg,#34D399,#065F46)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-text"/></svg></span>
+      <div class="grow" style="min-width:0">
+        <h3>{{ exam.title }}</h3>
+        <p>{{ exam.stage_name }}{% if exam.unit_title %} · {{ exam.unit_title }}{% endif %}</p>
+      </div>
+      <form method="post" action="/admin/exams/{{ exam.id }}/toggle">
+        <button class="status-dot status-dot--btn {{ 'status-dot--ok' if exam.is_published else 'status-dot--wait' }}" type="submit">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ 'eye' if exam.is_published else 'eye-off' }}"/></svg> {{ 'منشور' if exam.is_published else 'مسودة' }}
+        </button>
+      </form>
+    </div>
+
+    <p class="exam-admin-card__desc">{{ exam.description or 'بلا وصف' }}</p>
+
+    <div class="exam-admin-card__stats">
+      <div><b>{{ exam.qcount }}</b><span>سؤال</span></div>
+      <div><b>{{ exam.total|round|int }}</b><span>درجة</span></div>
+      <div><b>{{ exam.duration_min }}</b><span>دقيقة</span></div>
+      <div><b>{{ exam.attempts_count }}</b><span>محاولة</span></div>
+    </div>
+
+    {% if exam.pending_count %}
+    <div class="exam-admin-card__note"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#hourglass"/></svg> {{ exam.pending_count }} محاولة تنتظر التصحيح اليدوي.</div>
+    {% endif %}
+
+    <div class="exam-admin-card__foot">
+      <a class="btn btn--soft btn--sm" href="/admin/exams/{{ exam.id }}/edit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#pencil"/></svg> تحرير الأسئلة</a>
+      {% if exam.pending_count %}<a class="btn btn--ghost btn--sm" href="/admin/attempts?status=pending"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#checklist"/></svg> تصحيح</a>{% endif %}
+      <form method="post" action="/admin/exams/{{ exam.id }}/delete" data-confirm="حذف الاختبار وكل محاولاته نهائيًا؟" style="margin-inline-start:auto">
+        <button class="icon-btn" type="submit" title="حذف" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#trash"/></svg></button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="admin-panel" style="text-align:center;padding:60px 20px">
+  <div class="empty__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-off"/></svg></div>
+  <h3 style="font-size:17px;font-weight:600">لا توجد اختبارات بعد</h3>
+  <p class="small muted" style="margin-top:6px">ابدأ ببناء أول اختبار من أربعة أنواع أسئلة.</p>
+  <a class="btn btn--primary" href="/admin/exams/new" style="margin-top:16px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> اختبار جديد</a>
+</div>
+{% endif %}
+{% endblock %}

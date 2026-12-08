@@ -1,0 +1,137 @@
+{% extends "admin/base.html" %}
+{% block title %}التقارير{% endblock %}
+{% block page_title %}التقارير{% endblock %}
+{% block page_actions %}
+<a class="btn btn--soft btn--sm" href="/admin/reports.csv?days={{ days }}{% if stage_filter %}&stage={{ stage_filter }}{% endif %}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg> تصدير CSV</a>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <h1>تقرير النشاط</h1>
+    <p>آخر {{ days }} يومًا — بداية من {{ start }}. رتّب الطلاب حسب وقت المشاهدة وتابع المرحلة الأكثر نشاطًا.</p>
+  </div>
+  <div class="hstack">
+    <div class="seg">
+      <a href="/admin/reports?days=7{% if stage_filter %}&stage={{ stage_filter }}{% endif %}" class="{{ 'is-active' if days == 7 }}">7 أيام</a>
+      <a href="/admin/reports?days=30{% if stage_filter %}&stage={{ stage_filter }}{% endif %}" class="{{ 'is-active' if days == 30 }}">30 يومًا</a>
+      <a href="/admin/reports?days=90{% if stage_filter %}&stage={{ stage_filter }}{% endif %}" class="{{ 'is-active' if days == 90 }}">90 يومًا</a>
+    </div>
+    <form method="get" action="/admin/reports" class="inline-form">
+      <input type="hidden" name="days" value="{{ days }}">
+      <select class="select" name="stage" onchange="this.form.submit()" style="min-width:150px;padding:8px 12px;font-size:12px">
+        <option value="">كل المراحل</option>
+        {% for stage in stages %}<option value="{{ stage.id }}" {{ 'selected' if stage_filter|string == stage.id|string }}>{{ stage.name }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<div class="stat-strip" style="margin-bottom:22px">
+  <div class="stat">
+    <span class="stat__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg></span>
+    <div><b>{{ (students|sum(attribute='sec') // 60) }}</b><span>دقيقة مشاهدة</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--gold"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#users"/></svg></span>
+    <div><b>{{ students|length }}</b><span>طالبًا في التقرير</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--violet"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#login-2"/></svg></span>
+    <div><b>{{ students|sum(attribute='logins') }}</b><span>عملية دخول</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat__icon stat__icon--rose"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#target"/></svg></span>
+    <div>
+      <b>{{ ((students|sum(attribute='avg_score')) / students|length)|round|int if students else 0 }}%</b>
+      <span>متوسط الدرجات</span>
+    </div>
+  </div>
+</div>
+
+<div class="admin-grid">
+  <section class="admin-panel">
+    <div class="admin-panel__head">
+      <h2>نشاط المراحل</h2>
+      <span>{{ days }} يومًا</span>
+    </div>
+    {% set stage_peak = stage_activity|map(attribute='sec')|max or 1 %}
+    <div class="stage-activity">
+      {% for stage in stage_activity %}
+      <div class="stage-activity__row">
+        <div class="stage-activity__top">
+          <b><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#school"/></svg> {{ stage.name }}</b>
+          <span>{{ (stage.sec // 60) }} دقيقة · {{ stage.students }} طالب</span>
+        </div>
+        <div class="bar"><span style="width:{{ [((stage.sec / stage_peak * 100)|round|int), 2]|max }}%"></span></div>
+      </div>
+      {% else %}
+      <p class="small muted">لا توجد بيانات.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel__head">
+      <h2>الدروس الأكثر مشاهدة</h2>
+      <span>طلبًا للوقت</span>
+    </div>
+    <div class="mini-list">
+      {% for lesson in top_lessons %}
+      <div class="mini-row">
+        <span class="mini-row__num">{{ loop.index }}</span>
+        <div style="min-width:0">
+          <b>{{ lesson.title }}</b>
+          <span>{{ lesson.unit_title }} · {{ lesson.learners }} طالب</span>
+        </div>
+        <em>{{ lesson.sec|mins }}</em>
+      </div>
+      {% else %}
+      <p class="small muted">لا توجد بيانات كافية.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="admin-panel" style="margin-top:18px;padding:0">
+  <div class="admin-panel__head" style="padding:22px 22px 0;margin-bottom:14px">
+    <h2>ترتيب الطلاب حسب النشاط</h2>
+    <span>{{ students|length }} طالبًا</span>
+  </div>
+  {% set top_sec = students|map(attribute='sec')|max or 1 %}
+  <div class="table-wrap">
+    <table class="data-table data-table--fixed">
+      <colgroup>
+        <col style="width:6%"><col style="width:22%"><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:10%">
+      </colgroup>
+      <thead>
+        <tr><th>#</th><th>الطالب</th><th>المرحلة</th><th>المشاهدة</th><th>الدخول</th><th>دروس مكتملة</th><th>متوسط الدرجات</th><th>آخر دخول</th></tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td class="muted">{{ loop.index }}</td>
+          <td>
+            <div class="cell-user">
+              <span class="avatar avatar--sm" data-p="{{ student.avatar or 'emerald' }}">{{ student.name|initial }}</span>
+              <div><b>{{ student.name }}</b><span><bdi dir="ltr">{{ student.phone|phone if student.phone else '@' ~ student.username }}</bdi></span></div>
+            </div>
+          </td>
+          <td><span class="tag">{{ student.stage_name }}</span></td>
+          <td style="min-width:150px">
+            <div class="between" style="gap:8px"><span class="nowrap">{{ student.sec|mins }}</span><span class="tiny faint">{{ (student.sec // 60) }} د</span></div>
+            <div class="bar" style="margin-top:5px"><span style="width:{{ [((student.sec / top_sec * 100)|round|int), 2]|max }}%"></span></div>
+          </td>
+          <td>{{ student.logins }}</td>
+          <td>{{ student.completed }}</td>
+          <td><span class="score-pill">{{ student.avg_score|round|int }}%</span></td>
+          <td class="nowrap muted">{{ student.last_login|ago if student.last_login else '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted small" style="text-align:center;padding:40px">لا يوجد طلاب مطابقون للفلتر.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

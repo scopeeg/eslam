@@ -1,0 +1,142 @@
+{% extends "admin/base.html" %}
+{% block title %}نظرة عامة{% endblock %}
+{% block page_title %}نظرة عامة{% endblock %}
+{% block page_actions %}
+<a class="btn btn--soft btn--sm" href="/admin/content"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#plus"/></svg> درس جديد</a>
+<a class="btn btn--primary btn--sm" href="/admin/exams/new"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-plus"/></svg> اختبار جديد</a>
+{% endblock %}
+
+{% block content %}
+{% block page_intro %}{% endblock %}
+<div class="admin-page-head">
+  <div>
+    <h1>أهلًا، {{ user.name }}</h1>
+    <p>ملخص نشاط المكتبة والطلاب خلال الفترة الأخيرة.</p>
+  </div>
+  <a class="btn btn--soft btn--sm" href="/admin/reports"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chart-histogram"/></svg> تقرير مفصل</a>
+</div>
+
+<div class="metric-grid">
+  <div class="metric">
+    <span class="metric__icon"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#users"/></svg></span>
+    <b>{{ counts.students }}</b>
+    <span>طالبًا مسجّلًا</span>
+    {% if counts.pending_users %}<a class="link small" href="/admin/students">+ {{ counts.pending_users }} طلب بانتظار الموافقة</a>{% endif %}
+  </div>
+  <div class="metric">
+    <span class="metric__icon stat__icon--violet"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#books"/></svg></span>
+    <b>{{ counts.lessons }}</b>
+    <span>درسًا · {{ counts.pdfs }} ملف PDF</span>
+  </div>
+  <div class="metric">
+    <span class="metric__icon stat__icon--gold"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clock"/></svg></span>
+    <b>{{ counts.minutes }}</b>
+    <span>دقيقة مشاهدة إجمالية</span>
+  </div>
+  <div class="metric">
+    <span class="metric__icon stat__icon--rose"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user-check"/></svg></span>
+    <b>{{ counts.active_today }}</b>
+    <span>طالبًا نشطًا اليوم</span>
+  </div>
+</div>
+
+<div class="admin-grid">
+  <section class="admin-panel">
+    <div class="admin-panel__head">
+      <h2>نشاط المشاهدة · آخر 14 يومًا</h2>
+      <span>{{ counts.minutes }} دقيقة إجمالًا</span>
+    </div>
+    {% if series|sum(attribute='seconds') %}
+    <div class="big-chart">
+      {% for point in series %}
+      <div class="col" title="{{ point.day }} · {{ (point.seconds // 60) }} دقيقة">
+        <b>{{ (point.seconds // 60) }}د</b>
+        <div class="bar-v" style="height:{{ [((point.seconds / max_seconds * 100)|round|int), 4]|max }}%"></div>
+        <span>{{ point.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="chart-empty">لا يوجد نشاط مشاهدة مسجّل بعد.</div>
+    {% endif %}
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel__head">
+      <h2>الأكثر مشاهدة</h2>
+      <a class="link small" href="/admin/content">المحتوى</a>
+    </div>
+    <div class="mini-list">
+      {% for lesson in top_lessons %}
+      <a class="mini-row" href="/lesson/{{ lesson.id }}">
+        <span class="mini-row__art" style="--c1:{{ lesson.color1 }};--c2:{{ lesson.color2 }}"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg></span>
+        <div style="min-width:0">
+          <b>{{ lesson.title }}</b>
+          <span>{{ lesson.unit_title }} · {{ lesson.watchers }} مشاهد</span>
+        </div>
+        <em>{{ lesson.sec|mins }}</em>
+      </a>
+      {% else %}
+      <p class="small muted">لا توجد بيانات كافية بعد.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="admin-grid admin-grid--equal">
+  <section class="admin-panel">
+    <div class="admin-panel__head">
+      <h2>آخر عمليات الدخول</h2>
+      <a class="link small" href="/admin/students">الطلاب</a>
+    </div>
+    <div class="mini-list">
+      {% for item in recent %}
+      <div class="mini-row">
+        <span class="avatar avatar--sm" data-p="{{ item.avatar or 'emerald' }}">{{ item.name|initial }}</span>
+        <div style="min-width:0">
+          <b>{{ item.name }}</b>
+          <span>{{ item.device or 'جهاز غير معروف' }}</span>
+        </div>
+        <em>{{ item.logged_in_at|ago }}</em>
+      </div>
+      {% else %}
+      <p class="small muted">لا توجد عمليات دخول بعد.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <div class="admin-panel__head">
+      <h2>تنتظر التصحيح <span class="admin-nav__badge" style="background:var(--danger-soft);color:var(--danger)">{{ counts.pending }}</span></h2>
+      <a class="link small" href="/admin/attempts?status=pending">عرض الكل</a>
+    </div>
+    <div class="mini-list">
+      {% for attempt in pending_attempts %}
+      <a class="mini-row" href="/admin/attempt/{{ attempt.id }}">
+        <span class="mini-row__art" style="--c1:#FB7185;--c2:#881337"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-pencil"/></svg></span>
+        <div style="min-width:0">
+          <b>{{ attempt.name }}</b>
+          <span>{{ attempt.exam_title }} · {{ attempt.submitted_at|ago }}</span>
+        </div>
+        <em><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg></em>
+      </a>
+      {% else %}
+      <p class="small muted">لا توجد محاولات تنتظر التصحيح. أحسنت!</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="admin-panel" style="margin-top:18px">
+  <div class="admin-panel__head">
+    <h2>وصول سريع</h2>
+    <span>إدارة المكتبة في خطوة</span>
+  </div>
+  <div class="quick-grid">
+    <a class="quick-action" href="/admin/content"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#books"/></svg><span><b>إدارة الدروس</b><small>المراحل والوحدات والدروس</small></span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg></a>
+    <a class="quick-action" href="/admin/files"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#file-upload"/></svg><span><b>رفع ملف PDF</b><small>مذكرات وأوراق عمل</small></span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg></a>
+    <a class="quick-action" href="/admin/exams/new"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#clipboard-plus"/></svg><span><b>بناء اختبار</b><small>أربعة أنواع أسئلة</small></span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg></a>
+    <a class="quick-action" href="/admin/reports"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#download"/></svg><span><b>تصدير تقرير</b><small>CSV جاهز للتحليل</small></span><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#chevron-left"/></svg></a>
+  </div>
+</div>
+{% endblock %}

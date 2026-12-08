@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04281c">
+  <title>دعوة مشاهدة · إسلام في الأحياء</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e7c5a'/%3E%3Cpath d='M22 12c12 8 12 32 0 40M42 12c-12 8-12 32 0 40M25 24h14M25 40h14' fill='none' stroke='%23d9ffe9' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>window.IB_STATIC_VERSION = {{ static_version|tojson }};</script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ib-theme');
+        var dark = saved === 'dark';  /* الافتراضي فاتح دائمًا؛ الداكن فقط إذا اختاره المستخدم بنفسه */
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{{ static_url('fonts/Cairo-Variable.ttf') }}"
+        as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+</head>
+<body>
+  <div class="auth">
+    <aside class="auth__art">
+      <a class="auth__brand" href="/login">
+        <span class="brand__mark"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#dna-2"/></svg></span>
+        <span class="brand__text">
+          <b>إسلام في الأحياء</b>
+          <span class="brand__sub" style="color:rgba(255,255,255,.55)">{{ tagline }}</span>
+        </span>
+      </a>
+      <div class="auth__quote">
+        <h2>دعوة خاصة<br><em>لمشاهدة حلقة.</em></h2>
+        <p>هذا الرابط مخصص لمشاهدة حلقة واحدة، ويعمل لشخص واحد فقط.</p>
+      </div>
+      <div class="auth__foot"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#shield-check"/></svg> رابط لمرة واحدة · صالح {{ guest_hours }} ساعة بعد الفتح</div>
+    </aside>
+
+    <section class="auth__panel">
+      <div class="auth__form">
+        {% if state == 'form' %}
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#link"/></svg> دعوة مشاهدة</span>
+        <h1 style="margin-top:14px">أهلًا بك 👋</h1>
+        <p>اكتب اسمك لتبدأ مشاهدة الحلقة. لن يعمل الرابط مرة أخرى بعد فتحه.</p>
+
+        <div class="invite-lesson" style="background:linear-gradient(145deg,{{ invite.color1 }},{{ invite.color2 }})">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ invite.unit_icon or 'dna' }}"/></svg>
+          <div><b>{{ invite.lesson_title }}</b><span>{{ invite.unit_title }}{% if invite.duration %} · {{ (invite.duration // 60) }} دقيقة{% endif %}</span></div>
+        </div>
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="toast toast--{{ category }}" style="margin-top:14px;position:static;animation:none">
+          <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#alert-triangle"/></svg><span>{{ message }}</span>
+        </div>
+        {% endfor %}
+
+        <form method="post" action="/i/{{ invite.code }}" style="margin-top:18px">
+          <div class="field">
+            <label for="name">اسمك</label>
+            <div class="input-group">
+              <svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#user"/></svg>
+              <input class="input" id="name" name="name" value="{{ name or '' }}" required autofocus maxlength="60" autocomplete="name" placeholder="مثال: أحمد محمود">
+            </div>
+          </div>
+          <button class="btn btn--primary btn--lg" type="submit"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#player-play"/></svg> ابدأ المشاهدة</button>
+        </form>
+
+        {% else %}
+        {% set msg = {
+          'invalid': ('الرابط غير صحيح', 'تأكد من نسخ الرابط كاملًا أو من الكود المكوّن من 10 حروف وأرقام.', 'alert-triangle'),
+          'used': ('استُخدم هذا الرابط من قبل', 'كل رابط دعوة يعمل مرة واحدة فقط. اطلب من المعلم رابطًا جديدًا.', 'lock'),
+          'revoked': ('أُلغيت هذه الدعوة', 'ألغى المعلم هذه الدعوة. تواصل معه للحصول على رابط جديد.', 'user-off'),
+          'loggedin': ('أنت مسجّل دخول بحساب آخر', 'سجّل الخروج أولًا ثم افتح رابط الدعوة من جديد.', 'user-check'),
+          'throttled': ('محاولات كثيرة', 'انتظر بضع دقائق ثم حاول مرة أخرى.', 'clock'),
+        }[state] %}
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#{{ msg[2] }}"/></svg> دعوة مشاهدة</span>
+        <h1 style="margin-top:14px">{{ msg[0] }}</h1>
+        <p>{{ msg[1] }}</p>
+        {% if state == 'loggedin' %}
+        <a class="btn btn--primary btn--lg" href="/logout" style="margin-top:20px"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#logout"/></svg> تسجيل الخروج</a>
+        {% endif %}
+        {% endif %}
+
+        <div class="auth__back">
+          <a href="/login"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg?v={{ static_version }}#login-2"/></svg> صفحة تسجيل الدخول</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  {% include "_pwa.html" %}
+</body>
+</html>
